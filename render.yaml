@@ -1,0 +1,13 @@
+# Render blueprint — https://render.com/docs/blueprint-spec
+# Connect the repo at https://dashboard.render.com/blueprints and Render reads this.
+# The free instance type sleeps after inactivity and cold-starts in ~30 s; the app
+# still serves the real results, it is only the first request that is slow.
+services:
+  - type: web
+    name: ai-native-6g
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: oregon
+    healthCheckPath: /_stcore/health
+    autoDeploy: true

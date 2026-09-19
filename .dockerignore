@@ -1,0 +1,14 @@
+.git
+.github
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+.ipynb_checkpoints
+screenshots/
+*.zip
+paper/build.log
+paper_journal/build.log
+paper/*.bbl
+paper_journal/*.bbl
+results/*.log
