@@ -150,14 +150,24 @@ AI_NATIVE_6G_FULL_B200_UPGRADED/
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install --upgrade pip
-pip install -r requirements-b200.txt
+pip install -r requirements.txt          # CPU-only, pinned; what the deployments use
 ```
+
+`requirements-b200.txt` is the original GPU/Blackwell environment. Use it only if you
+intend to re-run the training on an NVIDIA GPU; nothing in the project requires one.
 
 ## 7. Dataset setup
 
+**No setup needed.** The Zenodo 5G slicing trace is committed to this repository under
+its CC-BY-4.0 licence, together with the 18 trained checkpoints and the derived splits,
+so a clone runs immediately. See `DATA_SOURCES.md` for provenance and attribution.
+
+To re-fetch or re-derive them from scratch:
+
 ```bash
-python scripts/download_datasets.py --dataset zenodo   # real 5G trace + synthetic extension
+python scripts/download_datasets.py --dataset zenodo   # re-download the trace
 python scripts/audit_dataset.py                        # schema + missing-value audit
+python scripts/prepare_data.py                         # rebuild the blocked splits
 ```
 
 ## 8. Reproduce everything
@@ -193,10 +203,17 @@ python -m pytest tests -q
 ## 9. Deployment / demo
 
 ```bash
-streamlit run deployment/app.py
+./run_dashboard.sh                       # or: streamlit run dashboard/app.py
 ```
 
-Then open the printed URL (default <http://localhost:8501>). Pages: Control Center,
+Then open the printed URL (default <http://localhost:8501>).
+(`streamlit run deployment/app.py` also still works — it is a shim that delegates here.)
+
+**To publish it so it is reachable from anywhere, see [`DEPLOY.md`](DEPLOY.md).** It
+covers Streamlit Community Cloud, Hugging Face Spaces, Docker (`docker compose up`) and
+Render, with the measured memory footprint for each — including which free tiers are
+too small. Because the data and checkpoints are committed, a deployed instance serves
+the same real results as this repository, not a demo mode. Pages: Control Center,
 Network Simulation, Intelligent Resource Management, AI Network Orchestrator, AI
 Decision, Research Results, Architecture & Topology, Presentation Mode (10 slides,
 5–10 minute demo). Every dashboard number is computed live by the simulator or read
