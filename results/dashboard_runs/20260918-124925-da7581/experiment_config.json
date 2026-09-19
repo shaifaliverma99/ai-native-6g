@@ -1,0 +1,25 @@
+{
+  "run_id": "20260918-124925-da7581",
+  "kind": "simulation_full",
+  "timestamp": "2026-09-18T12:49:25",
+  "seed": 0,
+  "config": {
+    "users": 20,
+    "load_factor": 1.0,
+    "capacity_ratio": 0.6,
+    "overbook": 1.5,
+    "steps": 64,
+    "observable": "reactive",
+    "channel_aware": true,
+    "episodes": 6,
+    "seed": 0
+  },
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA B200 MIG 1g.45gb"
+  },
+  "model_version": {
+    "forecaster_mtime": "2026-09-17T13:33:23"
+  }
+}

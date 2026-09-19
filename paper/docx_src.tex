@@ -1,0 +1,520 @@
+\documentclass[11pt]{article}
+
+\usepackage{cite,amsmath,amssymb,graphicx,booktabs,url,xcolor}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{When Does Learning Help 6G Slice Scheduling?\\
+An Oracle-Bounded Study on a Real 5G Trace}
+
+% VERIFY BEFORE SUBMISSION: the author name and affiliation below were inferred from
+% the project account (abhinavkotnala.cse@geu.ac.in). Add co-authors/supervisor as needed.
+% Note: a bracket directly after \\ is parsed as \\[length]; keep the {} guards.
+\author{Abhinav Kotnala\\
+Department of Computer Science and Engineering\\
+Graphic Era University, Dehradun, India\\
+Email: abhinavkotnala.cse@geu.ac.in}
+\maketitle
+
+\begin{abstract}
+Deep reinforcement learning (DRL) is widely proposed for AI-native 6G resource
+management, and surveys report gains of 10--40\% over traditional baselines. Such figures
+inform only if the baseline is strong: without knowing what is \emph{achievable}, an
+improvement over a weak scheduler cannot be distinguished from intelligence. We study
+capacity-constrained multi-slice scheduling on a real public 5G trace and score every
+policy against a \emph{per-step oracle bound} over the same action space. A demand- and
+channel-aware heuristic reaches within 0.81\% of that bound over 112 discrete
+actions; Double DQN and PPO, trained over three seeds, fall \emph{below} it, even though
+the same DQN appears to beat round-robin by 31\%. Removing the action-space
+restriction and allocating per user in ℝ₊ᴷ adds only 0.312\% on 960{}
+identical slots, and 1{,}479{,}920{} objective evaluations of an adversarial search improve on
+the best discrete action on 19\% of slots by a mean of 0.166\% --- far
+below the 2.6\% shortfall of the learned policies, so granularity does not
+explain the result. Headroom instead grows with load. We also show the usual chronological
+split is invalid here, scoring the forecaster at R²=−0.245/−1.376 against
+persistence at 0.369/0.994; a blocked split restores
+0.953/0.938. These are simulation results, not testbed measurements.
+\end{abstract}
+
+\noindent\textbf{Index Terms---}
+6G, network slicing, resource allocation, deep reinforcement learning, oracle bound,
+evaluation methodology, reproducibility.
+
+
+\section{Introduction}
+AI-native radio access is a central theme of 6G research, and network slicing is its
+canonical resource-management problem: a finite radio capacity must be divided among
+services whose targets conflict, with enhanced mobile broadband (eMBB) demanding rate,
+ultra-reliable low-latency communication (URLLC) demanding delay bounds, and massive
+machine-type communication (mMTC) tolerating both. Deep reinforcement learning is the
+most frequently proposed tool, and a recent survey of DRL for slice resource management
+reports consistent gains of 10--40\% over traditional baselines while simultaneously
+flagging limited simulation realism and reproducibility as open
+concerns~[1].
+
+This paper addresses a question that such comparisons leave open: \emph{how much
+improvement was available in the first place?} A policy that beats round-robin by 30\%
+has demonstrated something only if round-robin is close to the best achievable
+allocation. If a simple demand-aware rule already attains near-optimal utility, then a
+30\% margin measures the weakness of the baseline, not the intelligence of the learner.
+
+We make the achievable optimum explicit. For each decision slot we compute a
+\emph{per-step oracle} that evaluates the realised outcome of every action before
+committing, giving an upper bound on what any policy in that action space could obtain.
+Comparing policies to this bound, rather than to each other, converts qualitative claims
+into measurable ones.
+
+\textbf{Contributions.}
+\begin{enumerate}
+\item \textbf{An oracle-bounded evaluation protocol} for slice scheduling, with bounds
+      for a structured discrete action space (exhaustive) and for unrestricted per-user
+      continuous allocation (exact for throughput; best-found for the composite
+      objective).
+\item \textbf{A negative result, established rather than assumed}: a demand- and
+      channel-aware heuristic is within 0.81\% of the oracle, and neither DQN nor PPO
+      exceeds it. We show this is \emph{not} an artefact of action-space granularity: unrestricted
+      per-user allocation adds 0.312\% over the discrete oracle on identical slots,
+      and although an adversarial multi-start search beats the best discrete allocation
+      on 19\% of slots, the mean gain (0.166\%) is far below the
+      learned policies' shortfall.
+\item \textbf{A corrected evaluation protocol for demand forecasting} on single-day,
+      regime-heterogeneous traces, where the conventional chronological split produces
+      negative R² and loses to persistence.
+\item \textbf{A load-dependent characterisation of headroom}, identifying congestion as
+      the regime where learning remains worth attempting.
+\end{enumerate}
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_flow.png}
+\caption{System flow. Real trace rows drive a capacity-constrained slice scheduler; measured metrics feed back into the next observation. The orange branch is what this paper adds: a per-step achievability bound computed on the same slot, against which every policy is scored. Demands, latencies and signal levels are measured; capacity, power, latency inflation and SLA targets are modelling parameters defined here.}
+\label{fig:flow}
+\end{figure*}
+
+\section{Related Work}
+\textbf{Learned allocation for slicing.} DRL is the dominant proposal for slice resource
+management. The survey of Hurtado S\'anchez \emph{et al.}~[1] catalogues
+this literature, reports gains of 10--40\% over traditional baselines, and lists limited
+simulation realism and reproducibility among the open problems. Our measurements agree on
+magnitude --- 31\% for DQN over round-robin on the same trace --- but reach the
+opposite conclusion about meaning, because we also measure what was achievable. We are not
+aware of prior slice-scheduling work reporting a per-step achievability bound alongside its
+baseline comparison, and we regard supplying that bound, rather than proposing a new
+learner, as this paper's contribution.
+
+\textbf{Evaluation rigour and protocols.} Henderson \emph{et al.}~[2]
+showed that seed variance, hyperparameters and codebase differences can dominate reported
+deep-RL improvements. We add a complementary failure mode: even with seeds and variance
+reported correctly, a comparison misleads if the \emph{reference point} is weak rather than
+optimal, so we report three seeds \emph{and} a bound. Our forecasting result is likewise an
+instance of a known issue --- Bergmeir \emph{et al.}~[3] find blocked
+cross-validation more accurate than a single out-of-sample split for autoregressive series;
+on our regime-heterogeneous day the chronological split does not merely lose accuracy but
+inverts the ranking against persistence. Finally, the intra-slice disciplines we use are
+long-established, including channel-opportunistic
+scheduling~[4]; that they remain near-optimal here is itself
+the finding, since a learned policy must beat decades-old heuristics rather than
+round-robin.
+
+\section{System Model}
+
+
+
+\subsection{Trace and slice construction}
+We use a public 5G network-slicing dataset of 15{,}760{} records spanning one day at
+approximately 5\,s granularity~[5]. Each record supplies a measured
+required bandwidth dₖ (Mbps), a measured latency lₖ (ms), a measured signal
+strength sₖ (dBm) and an integer application type. The application-type legend is not
+published, so slices are derived from each type's own statistics: types with mean latency
+≤ 20\,ms form URLLC, remaining types with mean demand ≥ 1500\,Mbps form eMBB, and
+the rest form mMTC. This yields three slices over 11 application types.
+
+\subsection{Allocation model}
+At each decision epoch the cell serves K concurrent users drawn from consecutive trace
+rows. A scheduler assigns bₖ ≥ 0 subject to a sum-capacity constraint
+Σₖ bₖ ≤ C. Channel quality enters through a relative spectral efficiency
+
+
+\begin{center}
+eₖ = (log₂(1+SNRₖ))/(log₂(1+SNR_ref)), SNRₖ (dB) = clip(sₖ − N₀, 0, 30)
+\end{center}
+
+
+with N₀=−110\,dBm and SNR_ref=15\,dB, so a poor channel requires
+more capacity for the same delivered rate. Served rate, latency and power are
+
+
+\begin{center}
+rₖ = min(dₖ, bₖ eₖ);   λₖ = lₖ(1 + α (dₖ − rₖ)/(dₖ));   P = P_static + β Σₖ bₖ
+\end{center}
+
+
+with α=2, P_static=200\,W and β=0.02\,W/Mbps. A user violates
+its service level agreement (SLA) if λₖ exceeds its slice latency target or
+rₖ/dₖ falls below its slice minimum-rate fraction; targets are
+(50 ms,0.80), (10 ms,0.95) and (200 ms,0.50) for
+eMBB, URLLC and mMTC respectively.
+
+\emph{Measured versus modelled.} The quantities dₖ, lₖ, sₖ and slice membership
+come from the dataset. The capacity C, the SNR mapping, α, the power model and
+the SLA targets are modelling choices defined here. There is no packet-level queueing,
+mobility, coding or inter-cell interference; results are simulation results.
+
+\subsection{Objective}
+The scheduler maximises a normalised composite utility
+
+
+\begin{center}
+U = w₁ (Σₖ rₖ)/(Σₖ dₖ) + w₂ (1−V) + w₃ J + w₄ η̂;   − w₅ λ̂ − w₆ W, eq:obj
+\end{center}
+
+
+where V is the fraction of users violating their SLA, J is the Jain fairness index
+over satisfaction ratios rₖ/dₖ~[6], η̂ is normalised
+energy efficiency Σₖ rₖ / P, λ̂ is mean latency relative to slice
+budgets, W is capacity left unused while demand is unmet, and
+(w₁,…,w₆)=(0.35,0.25,0.15,0.10,0.10,0.05).
+
+\section{Evaluation Methodology}
+\subsection{Two action spaces}
+\textbf{Discrete (112 actions).} The scheduler picks slice capacity shares w on a
+3-simplex grid of granularity 1/6 (28 vectors) and one of four intra-slice disciplines:
+proportional-to-need, max-C/I, coverage-first (worst channel first), and
+smallest-need-first. A slice may borrow unused capacity up to 1.5× its own share.
+This bounded elasticity matters: with unbounded inter-slice spillover, all 28 weight
+vectors produced identical utility, i.e.\ the decision had no effect at all.
+
+\textbf{Continuous (unrestricted).} The scheduler picks b∈ℝ₊ᴷ with
+Σₖ bₖ ≤ C directly. The discrete space is a strict subset, so any headroom
+concealed by discretisation appears here.
+
+\subsection{Oracle bounds}
+For the discrete space the oracle is exhaustive: all 112 actions are evaluated on the
+realised slot and the best is taken. For the continuous space we report two bounds.
+Maximising throughput alone is a fractional knapsack with value density eₖ, so filling
+users in decreasing eₖ up to saturation dₖ/eₖ is \emph{provably} optimal. The
+composite objective, however, contains an SLA indicator (a step) and Jain fairness (a
+ratio of quadratics) and is therefore neither concave nor smooth; we report a
+\emph{best-found} value. The candidate set contains the allocation produced by every one
+of the 112 discrete actions together with structured rules (proportional, need-capped,
+priority sweeps), and is refined by multi-start local search. Including the discrete
+actions makes the continuous bound a true superset of the discrete oracle, so the
+measured headroom is non-negative by construction; an earlier version of this experiment
+used only the structured sample and returned a spurious −0.012\%, which is impossible
+for a superset and served as a useful invariant check. The composite value remains a
+search result, not a proven optimum, and is labelled as such throughout.
+
+Both oracles use privileged information and are not deployable; they exist to bound what
+a deployable policy could reach.
+
+\subsection{Forecasting protocol}
+The trace spans a single day whose per-decile mean demand ranges from 223 to
+11{,}046\,Mbps. A chronological 70/15/15 split therefore assigns systematically different
+distributions to train, validation and test. We instead assign contiguous blocks of 60
+rows to splits on a rotating 10-block cycle (7/2/1), advancing the slot layout by seven
+blocks each cycle so the validation and test positions sweep all phases; a fixed cycle
+aliases against the 1576-row regime length. A purge of one window length is
+dropped at each block start, and windows are built strictly inside a block.
+
+We report this scope honestly: demand autocorrelation is 0.95{} at lag 1 and
+0.89{} at lag 120, so no purge width decorrelates neighbouring blocks. The
+blocked protocol therefore measures one-step-ahead \emph{nowcasting}, not extrapolation
+into an unseen future regime.
+
+\section{Experimental Setup}
+Policies compared: random, round-robin, demand-proportional, channel-aware greedy, each
+intra-slice discipline paired with demand-proportional weights, an exhaustive grid search
+over all fixed actions (a traditional-optimisation baseline), Double
+DQN~[7, 8], PPO~[9] with
+GAE~[10], and the oracles. Metaheuristics such as genetic algorithms
+were deliberately omitted: the discrete space is small enough for exhaustive search to
+return the exact optimum, which any metaheuristic could only approximate.
+
+For continuous allocation we use a permutation-equivariant PPO policy: a shared MLP
+scores each user from its own features, the scores parameterise a Dirichlet distribution
+over the K users, and a sample is the capacity share vector. The sum-capacity
+constraint is satisfied by construction, and one network serves any K.
+
+Demand forecasting uses a 3-layer, 8-head Transformer
+encoder~[11] over a 12-step window with sinusoidal positional
+encoding. Evaluation averages five fixed evaluation seeds; learned policies are trained
+with three seeds and standard deviations are reported.
+
+\section{Results}
+\subsection{The forecasting protocol changes the conclusion}
+Table~\ref{tab:forecast} contrasts the two protocols. Under the original chronological
+split the Transformer attains R²=−0.245 on validation and −1.376 on test:
+worse than predicting the training mean, and clearly worse than naive persistence
+(0.369 and 0.994). The cause is distributional: validation target
+variance is 0.12× that of training. Under the blocked protocol the same
+architecture and hyperparameters reach R²=0.953 and 0.938 and beat persistence by
+roughly 22\% mean absolute error. The model did not change; the measurement did.
+
+\begin{table}[t]
+\centering
+\caption{Demand forecasting under the original chronological split and the rotating blocked split. Under the original protocol the model is beaten by naive persistence on both held-out splits.}
+\label{tab:forecast}
+
+\begin{tabular}{lrrrr}
+\toprule
+Protocol & Split & Model & MAE (Mbps) & R² \\
+\midrule
+Chronological (original) & val & transformer & 1201.410 & -0.245 \\
+Chronological (original) & val & persistence & 701.682 & 0.369 \\
+Chronological (original) & test & transformer & 1403.227 & -1.376 \\
+Chronological (original) & test & persistence & 38.078 & 0.994 \\
+Blocked (this work) & val & transformer & 467.378 & 0.953 \\
+Blocked (this work) & val & persistence & 602.205 & 0.908 \\
+Blocked (this work) & test & transformer & 478.155 & 0.938 \\
+Blocked (this work) & test & persistence & 621.156 & 0.879 \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_forecast.png}
+\caption{Forecasting under the two protocols. Under the original chronological split the Transformer scores negative R² on both held-out splits and loses to naive persistence; the rotating blocked split reverses the ranking. The model is identical in both panels -- only the evaluation protocol changed.}
+\label{fig:forecast}
+\end{figure*}
+
+
+\subsection{A simple heuristic is near-optimal in the discrete space}
+Table~\ref{tab:discrete} reports the discrete comparison. The per-step oracle attains
+0.6347, the best deployable heuristic (DemandProp+SmallestFirst) 0.6296{} --- a gap of
+0.81\%. Round-robin attains 0.4695. The trained agents attain 0.6135{}
+±0.0101{} (DQN) and 0.5546{} ±0.0127{} (PPO), i.e.\ -2.6\% relative to the
+best heuristic.
+
+The methodological point is the contrast between two true statements about the same DQN:
+it improves on round-robin by 31\%, and it fails to match a demand- and
+channel-aware heuristic. Only the oracle bound makes the second statement available.
+
+\begin{table}[t]
+\centering
+\caption{Discrete action space (28 slice-weight vectors × 4 intra-slice disciplines). Mean over five evaluation seeds. The oracle is a per-step upper bound and is not deployable. Oracle evaluates the true outcome of every action before committing.}
+\label{tab:discrete}
+
+\begin{tabular}{lrrrrrr}
+\toprule
+Policy & Reward & Thr.\,(Mbps) & Lat.\,(ms) & SLA viol. & Fairness & Util. \\
+\midrule
+Oracle(upper bound) & 0.6347 & 26405.3920 & 48.1404 & 0.3833 & 0.8961 & 0.5928 \\
+DemandProp+SmallestFirst & 0.6296 & 26238.9376 & 48.1886 & 0.3654 & 0.8389 & 0.5927 \\
+DemandProp+MaxCI & 0.6270 & 26488.4232 & 48.3467 & 0.3750 & 0.8301 & 0.5927 \\
+DQN & 0.6135 & 24549.1688 & 49.0887 & 0.4196 & 0.8800 & 0.5658 \\
+DemandProportional & 0.5805 & 22567.0595 & 49.0939 & 0.5630 & 0.9972 & 0.5927 \\
+ChannelAwareGreedy & 0.5804 & 22565.5473 & 49.0794 & 0.5633 & 0.9972 & 0.5927 \\
+PPO & 0.5546 & 24235.0962 & 55.3043 & 0.4805 & 0.8302 & 0.5309 \\
+StaticOpt(grid) & 0.5463 & 24452.8514 & 55.9281 & 0.5199 & 0.8085 & 0.5230 \\
+DemandProp+Coverage & 0.5327 & 18706.9038 & 50.0728 & 0.4824 & 0.7672 & 0.5927 \\
+RoundRobin & 0.4695 & 13643.4198 & 62.5171 & 0.6854 & 0.9987 & 0.3499 \\
+Random & 0.3307 & 11988.5768 & 70.3499 & 0.6970 & 0.5948 & 0.2963 \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_policies.png}
+\caption{Policies against the per-step oracle over the 112-action space. The learned policies (orange) sit below the best hand-designed heuristics, although DQN improves on round-robin by 31\%. Without the dashed bound, only the latter comparison would be visible.}
+\label{fig:policies}
+\end{figure*}
+
+
+
+
+
+\subsection{Discretisation is not what removed the headroom}
+The obvious objection is that 112 actions are too coarse to leave room. We test it
+directly. On 960{} identical decision slots we compute both the discrete oracle and
+the unrestricted continuous optimum (Table~\ref{tab:headroom}); the continuous value
+exceeds the discrete oracle by 0.312\%.
+
+Because a null result of this kind can also be produced by a weak search, we attack it
+adversarially (Table~\ref{tab:verify}). On each of 120{} slots we launch Powell
+and Nelder--Mead from the best discrete allocation and from random basins,
+10{} searches per slot and 1{,}479{,}920{} objective evaluations in total, over a
+softmax parametrisation of the simplex. The search does find strictly better allocations,
+on 23{} of 120{} slots (19\%), with a maximum gain of
+2.98\% and a mean of 0.166\% across all slots (0.864\% when
+restricted to the slots it improves). We stress this because a smaller pilot of 25 slots
+returned no improvement at all: null results of this kind are sample-size sensitive, and
+we report the larger measurement.
+
+The quantity that matters for our argument is the \emph{magnitude}. Unrestricted
+allocation is worth 0.166\% on average, while the learned policies trail the best
+heuristic by 2.6\% --- an order of magnitude more. Discretisation therefore cannot
+account for the negative learning result.
+
+The remaining gains are also structured rather than uniform. Per-slot gain correlates
+with offered load at r=0.54: continuous allocation helps precisely when the
+cell is congested. The reason the discrete space suffices elsewhere is that the objective
+is dominated by throughput and its SLA term is an indicator rewarding \emph{full} rather
+than partial service; both push the optimum towards allocations that fill users in a
+priority order until capacity is exhausted --- corner-type solutions --- which is exactly
+what the four intra-slice disciplines generate. Under congestion, more of the capacity
+allocation becomes interior and the extra freedom starts to pay.
+
+\begin{table}[t]
+\centering
+\caption{Headroom concealed by the discrete action space, measured on identical slots. The continuous bound removes the action-space restriction entirely.}
+\label{tab:headroom}
+
+\begin{tabular}{lrrrrrr}
+\toprule
+Slots & Discrete oracle & Cont.\ bound & Hidden \%\ (mean) & median & p90 & Slots better \% \\
+\midrule
+960 & 0.6428 & 0.6446 & 0.3124 & 0.0000 & 1.3784 & 21.4583 \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+
+\begin{table}[t]
+\centering
+\caption{Adversarial verification of the headroom result. Powell and Nelder--Mead are launched from the best discrete allocation and from random basins on every slot. Better allocations exist on a minority of slots, but the mean gain is small.}
+\label{tab:verify}
+
+\begin{tabular}{lrrrr}
+\toprule
+Slots & Searches/slot & Objective evals & Slots improved & Max gain (\%) \\
+\midrule
+120 & 10 & 1479920 & 23 & 2.9794 \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_headroom.png}
+\caption{Adversarial search over unrestricted per-user allocation. Left: the distribution of gains over the best discrete action is concentrated at zero (log scale). Right: the gains that do exist correlate with offered load, so the extra freedom pays only under congestion.}
+\label{fig:headroom}
+\end{figure*}
+
+
+Deployable policies in the continuous space, all scored under one identical protocol
+(five evaluation seeds, six episodes each), rank the same way: the exact
+throughput-maximising rule attains 0.6262, within 1.35\% of the best-found bound,
+while the permutation-equivariant PPO policy reaches only 0.5825. We note two
+measurement pitfalls encountered here, since both inflate learned-policy results: an
+earlier version evaluated the bound on three seeds while heuristics used five, and
+evaluated the learned agent on a single seed, which placed PPO above every heuristic.
+Under the common protocol it is below them.
+
+
+\subsection{Ablation, load and cost}
+Channel awareness dominates the ablation: removing the SNR model costs 13.6\% of
+utility, while bounded overbooking is worth almost nothing to the final heuristic --- yet
+it is indispensable, because without it the action space is degenerate. A reward-design
+result is worth reporting because it is negative: an agent trained on the original
+unnormalised reward scores 0.6200{} on the composite metrics against 0.6135{} for
+one trained on our normalised multi-objective reward, so the redesign did not help.
+
+Across offered load the gap from the best simple continuous heuristic to the continuous
+bound grows from 0.01\% at half load to 1.70\% at 3.0×, and
+the headroom concealed by discretisation follows the same pattern. Together with the
+load correlation of the verification search this localises the regime where a learned
+controller has something to win: congestion.
+
+Decision latency grows sub-linearly, from 0.221\,ms at 10 users to 0.381\,ms at
+400{} users. We also report a negative hardware result: on an NVIDIA B200
+partition, DQN training took 28.5\,s against 28.3\,s on CPU, and single-decision
+inference 0.074\,ms against 0.031\,ms. The networks are small and the simulator is
+CPU-bound, so the workload is not moved to the GPU. Full tables for all three studies are
+in the released repository.
+
+\section{Discussion}
+Our results do not show that DRL is unsuitable for slice scheduling. They show that
+\emph{this} instance is easy, and they explain why: demand is strongly autocorrelated, so
+a reactive scheduler that observes current demand needs no prediction, and
+proportional-to-need allocation with a channel-aware discipline is close to the
+constrained optimum. Learning has room when that condition fails --- under congestion,
+where our load sweep locates the residual gap, and when demand must be committed before
+it is observed.
+
+A design lesson follows: enlarging an action space helps only if the optimum lies
+outside the smaller one. Here the objective places the optimum on corner-type
+allocations that a handful of disciplines already generate, so moving from 112 actions to
+ℝ₊ᴷ buys nothing --- worth checking before adopting a continuous controller.
+
+The wider implication concerns reporting. Improvements of 10--40\% over traditional
+baselines~[1] are compatible with our own 31\% for DQN over
+round-robin; the discrepancy is entirely in the reference point. We therefore suggest that
+papers proposing learned resource allocation report an achievability bound alongside
+baseline comparisons --- by exhaustive search where the action space permits, by a
+documented best-found search otherwise. This complements
+Henderson \emph{et al.}~[2]: seeds and variance establish that a
+gain is real, a bound establishes that it is worth having.
+
+\section{Threats to Validity}
+\emph{Single trace.} One day, one cell, 15{,}760{} records, with autocorrelation still
+0.89{} at lag 120; cross-regime generalisation cannot be assessed and our
+forecasting result is nowcasting. \emph{Derived slices.} The application-type legend is
+unpublished, so slices come from per-type statistics. \emph{Best-found bound.} The
+continuous composite optimum is a search result, so the reported headroom is a lower
+estimate; we mitigate this with the adversarial verification of Table~\ref{tab:verify}
+(1{,}479{,}920{} objective evaluations), but a stronger optimiser could widen it.
+\emph{Modelled physics.} Capacity, power, latency inflation and SLA targets are defined,
+not measured; there is no queueing, mobility or interference. \emph{Limited tuning.}
+Negative learning results always admit the objection that more tuning would help; we
+report convergence over three seeds and note that the residual gap to the oracle is
+smaller than the seed spread of the heuristics.
+
+\subsection{Future work}
+Four directions follow directly from the limitations above. First, a multi-day,
+multi-cell trace would allow cross-regime forecasting to be evaluated rather than
+nowcasting. Second, the residual headroom we localise under congestion invites a
+controller trained specifically in the overloaded regime, where our load sweep places
+the gap at 1.70\%. Third, a convex-optimisation oracle for a relaxed objective
+would replace our best-found bound with a provable one, tightening the central claim.
+Fourth, coupling the demand forecaster into the proactive controller end-to-end would
+test whether prediction helps when capacity must be committed before traffic arrives.
+
+\section{Conclusion}
+We evaluated AI-native 6G slice scheduling against per-step oracle bounds on a real 5G
+trace. A demand- and channel-aware heuristic reaches within 0.81\% of the achievable
+optimum; DQN and PPO do not surpass it, even though the same DQN improves on round-robin
+by 31\%. Removing the action-space restriction changes the bound by 0.312\% on 960{}
+identical slots; an adversarial search over 1{,}479{,}920{} objective evaluations improves on
+the best discrete allocation on 19\% of slots but by only 0.166\% on
+average, an order of magnitude less than the learned policies' 2.6\% shortfall, so the result
+is not an artefact of discretisation. We also
+showed that the conventional chronological split is invalid on single-day
+regime-heterogeneous traces, turning a seemingly successful forecaster into one that
+loses to persistence. Achievability bounds are inexpensive to compute and should
+accompany claimed learning gains.
+
+\section*{Acknowledgment and Reproducibility}
+We thank the maintainers of the public 5G slicing
+dataset~[5]. All experiments are seeded; every run records its
+configuration, seed, metrics and checkpoint; the 960-slot headroom measurement is
+released per slot; and the tables here are generated directly from the result files.
+Computation used an NVIDIA B200 partition, which the workload did not benefit from.
+
+
+
+\section*{References}
+\begin{enumerate}
+\item J.~A. Hurtado~S{\'a}nchez, K.~Casilimas, and O.~M. Caicedo~Rendon, ``Deep reinforcement learning for resource management on network slicing: A survey,'' \emph{Sensors}, vol.~22, no.~8, p. 3031, 2022.
+\item P.~Henderson, R.~Islam, P.~Bachman, J.~Pineau, D.~Precup, and D.~Meger, ``Deep reinforcement learning that matters,'' in \emph{Proc. AAAI Conf. Artificial Intelligence (AAAI)}, 2018.
+\item C.~Bergmeir, R.~J. Hyndman, and B.~Koo, ``A note on the validity of cross-validation for evaluating autoregressive time series prediction,'' \emph{Computational Statistics and Data Analysis}, vol. 120, pp. 70--83, 2018.
+\item P.~Viswanath, D.~N.~C. Tse, and R.~Laroia, ``Opportunistic beamforming using dumb antennas,'' \emph{IEEE Transactions on Information Theory}, vol.~48, no.~6, pp. 1277--1294, 2002.
+\item ``Dataset for proactive resource allocation in 5g network slicing,'' Zenodo, 2025.
+\item R.~Jain, D.-M. Chiu, and W.~Hawe, ``A quantitative measure of fairness and discrimination for resource allocation in shared computer systems,'' Digital Equipment Corporation, Tech. Rep. DEC-TR-301, 1984.
+\item V.~Mnih, K.~Kavukcuoglu, D.~Silver, A.~A. Rusu, J.~Veness \emph{et~al.}, ``Human-level control through deep reinforcement learning,'' \emph{Nature}, vol. 518, no. 7540, pp. 529--533, 2015.
+\item H.~van Hasselt, A.~Guez, and D.~Silver, ``Deep reinforcement learning with double q-learning,'' in \emph{Proc. AAAI Conf. Artificial Intelligence}, 2016.
+\item J.~Schulman, F.~Wolski, P.~Dhariwal, A.~Radford, and O.~Klimov, ``Proximal policy optimization algorithms,'' \emph{arXiv:1707.06347}, 2017.
+\item J.~Schulman, P.~Moritz, S.~Levine, M.~Jordan, and P.~Abbeel, ``High-dimensional continuous control using generalized advantage estimation,'' \emph{arXiv:1506.02438}, 2015.
+\item A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N. Gomez, L.~Kaiser, and I.~Polosukhin, ``Attention is all you need,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2017.
+\end{enumerate}
+\end{document}

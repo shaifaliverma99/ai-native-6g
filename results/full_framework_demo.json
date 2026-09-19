@@ -1,0 +1,102 @@
+{
+  "total_budget": 123.29159596328928,
+  "baseline": {
+    "served": 101.75305289538873,
+    "unmet": 21.538543067900534,
+    "utilization": 1.0000000000000002,
+    "latency_ms": 8.49391909474734,
+    "energy": 68.82494307875976
+  },
+  "ai_orchestrated": {
+    "served": 123.29159596328928,
+    "unmet": 8.881784197001252e-16,
+    "utilization": 1.0,
+    "latency_ms": 5.0,
+    "energy": 75.05458970210684
+  },
+  "change_pct": {
+    "served": 21.17,
+    "unmet": -100.0,
+    "utilization": -0.0,
+    "latency_ms": -41.13,
+    "energy": 9.05
+  },
+  "orchestration_improved_service": true,
+  "orchestration": {
+    "traffic": {
+      "predicted_demand": 6.164579798164464
+    },
+    "resource": {
+      "allocation_weights": [
+        0.06460784593440959,
+        0.040147959145912356,
+        0.07078650585236211,
+        0.05901709848658975,
+        0.014985580457073305,
+        0.07932901742664625,
+        0.06367228241777835,
+        0.06549172053784455,
+        0.017462850385365977,
+        0.04098797976923587,
+        0.035178247018431405,
+        0.07576254347797326,
+        0.05511151046133886,
+        0.06817053874410109,
+        0.04047905901819939,
+        0.024698751543209,
+        0.04859425361746832,
+        0.012769364307737167,
+        0.06852600521489623,
+        0.05422088618342706
+      ]
+    },
+    "energy": {
+      "budget_scale": 1.0
+    },
+    "security": {
+      "risk": 0.40488177402147657
+    },
+    "allocation": [
+      7.965604437003669,
+      4.949905957768471,
+      8.727381279202442,
+      7.276312261534275,
+      1.8475961309888458,
+      9.780601164730804,
+      7.850257317913177,
+      8.074578747492584,
+      2.1530226940799126,
+      5.053473441060104,
+      4.337182218093231,
+      9.340884899637416,
+      6.794786080725981,
+      8.40485451943747,
+      4.99072778944598,
+      3.0451484960629918,
+      5.991263083142513,
+      1.574355304937578,
+      8.44868054793324,
+      6.684979592098584
+    ],
+    "orchestration_scale": 1.0
+  },
+  "ris_gain_proxy": 2.0119288512538818,
+  "semantic_raw_features": 64,
+  "semantic_kept_features": 16,
+  "isac": {
+    "spectral_efficiency": 3.3518342951405713,
+    "sensing_quality": 0.9604184383465102,
+    "targets": 10
+  },
+  "federated_average_example": [
+    [
+      2.3333333333333335,
+      3.333333333333333
+    ],
+    [
+      4.333333333333333
+    ]
+  ],
+  "status": "COMPLETED",
+  "note": "Equal-split vs demand-proportional allocation of the same budget. Energy may rise because the twin's power model is quadratic in allocation, so uneven allocation costs more power -- a trade-off, not a free win. RIS/ISAC/semantic values are proxies, not physical measurements."
+}

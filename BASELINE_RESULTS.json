@@ -1,0 +1,249 @@
+{
+  "meta": {
+    "generated": "2026-09-17T13:34:28",
+    "phase": "Phase 2 - original project baseline",
+    "note": "Measured on the ORIGINAL pipeline (src/rl_env.py). Simulation results, not real-world measurements.",
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "platform": "Linux-6.8.0-57-generic-x86_64-with-glibc2.39",
+    "cpu_count": 224,
+    "ram_total_gib": 2015.5,
+    "gpu": {
+      "available": true,
+      "name": "NVIDIA B200 MIG 1g.45gb",
+      "total_gib": 44.25,
+      "cuda": "12.8",
+      "capability": "10.0",
+      "peak_alloc_mib": 0.0
+    }
+  },
+  "dataset": {
+    "source": "Zenodo DOI 10.5281/zenodo.21625252",
+    "file": "augmented_dataset_ready.csv",
+    "records": 15760,
+    "missing_values": 0,
+    "span": [
+      "2025-01-01 00:00:00",
+      "2025-01-01 21:53:15"
+    ],
+    "provenance": "REAL measured dataset"
+  },
+  "execution": [
+    {
+      "step": "audit_dataset",
+      "command": "/usr/bin/python3 scripts/audit_dataset.py",
+      "returncode": 0,
+      "wall_seconds": 0.36,
+      "child_cpu_seconds": 0.0,
+      "stdout_tail": [
+        "    \"Allocated_Bandwidth\": 0,",
+        "    \"Resource_Allocation\": 0",
+        "  }",
+        "}"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "step": "prepare_data",
+      "command": "/usr/bin/python3 scripts/prepare_data.py",
+      "returncode": 0,
+      "wall_seconds": 0.98,
+      "child_cpu_seconds": 0.0,
+      "stdout_tail": [
+        "  train required Mbps mean   2414.0 std   3436.9 blocks  185",
+        "  val   required Mbps mean   2491.5 std   3468.7 blocks   52",
+        "  test  required Mbps mean   2277.6 std   3235.6 blocks   26",
+        "  variance ratio vs train: val 1.019 test 0.886  (chronological cut was val 0.123)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "step": "train_forecaster",
+      "command": "/usr/bin/python3 scripts/train_forecaster.py --epochs 15 --batch-size 256",
+      "returncode": 0,
+      "wall_seconds": 11.96,
+      "child_cpu_seconds": 0.0,
+      "stdout_tail": [
+        "  val transformer 0.135997 0.218220 0.952932 467.377991  749.952173        True",
+        "  val persistence 0.175229 0.305131 0.907974 602.205383 1048.638470        True",
+        " test transformer 0.139133 0.235813 0.938199 478.155396  810.415363        True",
+        " test persistence 0.180743 0.330440 0.878648 621.155579 1135.617569        True"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "step": "train_dqn",
+      "command": "/usr/bin/python3 scripts/train_dqn.py",
+      "returncode": 0,
+      "wall_seconds": 57.18,
+      "child_cpu_seconds": 0.0,
+      "stdout_tail": [
+        "270 93.25370824337006 0.2583638820072446",
+        "280 -264.7398806810379 0.2457325055235537",
+        "290 55.852677047252655 0.23371867538818816",
+        "300 -481.7258299589157 0.22229219984074702"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "step": "evaluate",
+      "command": "/usr/bin/python3 scripts/evaluate.py",
+      "returncode": 0,
+      "wall_seconds": 2.32,
+      "child_cpu_seconds": 0.0,
+      "stdout_tail": [
+        "method    reward     latency  efficiency",
+        "0     Static -1.600859  425.439392    0.800169",
+        "1  Heuristic  0.322311  134.649902    0.950194",
+        "2        DQN  0.471178   38.402481    0.994711"
+      ],
+      "stderr_tail": []
+    }
+  ],
+  "errors_and_warnings": {
+    "errors_encountered": [
+      "experiments/run_all.py crashed with IndexError when launched outside the project root (cwd-relative dataset glob) - FIXED",
+      "json.dumps TypeError on numpy arrays in run_full_6g_framework.py - FIXED"
+    ],
+    "warnings_encountered": [
+      "RuntimeWarning: overflow encountered in cast (float32 vs 1e99 sentinel in train_forecaster) - FIXED",
+      "UserWarning: converting a tensor with requires_grad=True to a scalar (DQN loss logging) - FIXED",
+      "streamlit use_container_width deprecation - FIXED"
+    ]
+  },
+  "rl_baseline_original_env": {
+    "provenance": "SIMULATION (src/rl_env.py, no capacity constraint)",
+    "metrics": [
+      {
+        "method": "Static",
+        "reward": -1.600859070788634,
+        "latency": 425.4394,
+        "efficiency": 0.80016875
+      },
+      {
+        "method": "Heuristic",
+        "reward": 0.3223114705053607,
+        "latency": 134.6499,
+        "efficiency": 0.9501939
+      },
+      {
+        "method": "DQN",
+        "reward": 0.4711784400282248,
+        "latency": 38.40248,
+        "efficiency": 0.9947113
+      }
+    ],
+    "columns_explained": {
+      "reward": "original utility function",
+      "latency": "ms, original latency model",
+      "efficiency": "served/required ratio"
+    }
+  },
+  "forecaster": {
+    "provenance": "SIMULATION on REAL data",
+    "protocol": "rotating blocked split (fixed)",
+    "metrics": [
+      {
+        "split": "val",
+        "model": "transformer",
+        "mae": 0.1359968334436416,
+        "rmse": 0.2182197719812393,
+        "r2": 0.9529319227253408,
+        "mae_mbps": 467.37799072265625,
+        "rmse_mbps": 749.9521730426287
+      },
+      {
+        "split": "val",
+        "model": "persistence",
+        "mae": 0.1752286702394485,
+        "rmse": 0.3051309883594513,
+        "r2": 0.9079739416155438,
+        "mae_mbps": 602.2053833007812,
+        "rmse_mbps": 1048.638469856383
+      },
+      {
+        "split": "test",
+        "model": "transformer",
+        "mae": 0.1391328275203704,
+        "rmse": 0.2358132451772689,
+        "r2": 0.9381987617477364,
+        "mae_mbps": 478.1553955078125,
+        "rmse_mbps": 810.4153626745198
+      },
+      {
+        "split": "test",
+        "model": "persistence",
+        "mae": 0.1807427704334259,
+        "rmse": 0.3304400146007538,
+        "r2": 0.878648239759249,
+        "mae_mbps": 621.1555786132812,
+        "rmse_mbps": 1135.6175692062322
+      }
+    ],
+    "original_protocol": [
+      {
+        "protocol": "original_chronological",
+        "split": "val",
+        "model": "transformer",
+        "mae": 0.30470988,
+        "rmse": 0.3904831111431122,
+        "r2": -0.2453269632244445,
+        "mae_mbps": 1201.4105,
+        "rmse_mbps": 1539.5974426458458
+      },
+      {
+        "protocol": "original_chronological",
+        "split": "val",
+        "model": "persistence",
+        "mae": 0.17796543,
+        "rmse": 0.2778845727443695,
+        "r2": 0.369321842882662,
+        "mae_mbps": 701.6824,
+        "rmse_mbps": 1095.643743196783
+      },
+      {
+        "protocol": "original_chronological",
+        "split": "test",
+        "model": "transformer",
+        "mae": 0.355896,
+        "rmse": 0.3711987137794494,
+        "r2": -1.3756490764177831,
+        "mae_mbps": 1403.2273,
+        "rmse_mbps": 1463.5628895069267
+      },
+      {
+        "protocol": "original_chronological",
+        "split": "test",
+        "model": "persistence",
+        "mae": 0.009657704,
+        "rmse": 0.0180935431271791,
+        "r2": 0.9943556146898738,
+        "mae_mbps": 38.07841,
+        "rmse_mbps": 71.33925112781078
+      }
+    ]
+  },
+  "environment_config_original": {
+    "users_per_step": 1,
+    "capacity_constraint": false,
+    "actions": [
+      0.5,
+      0.6499999761581421,
+      0.800000011920929,
+      0.949999988079071,
+      1.100000023841858,
+      1.25
+    ],
+    "trace_rows": 15760
+  },
+  "metrics_not_implemented_in_original_project": {
+    "throughput": "Original env has no capacity constraint and no aggregate throughput metric.",
+    "packet_loss": "No packet-level model anywhere in the project.",
+    "resource_utilization": "Undefined without a capacity constraint (original env allocates freely).",
+    "energy_consumption": "No power model in the original env (added later in src/sixg/env.py).",
+    "qos_satisfaction": "No SLA/QoS targets in the original env.",
+    "sla_violations": "No SLA targets in the original env.",
+    "fairness": "Single user per step: fairness is undefined.",
+    "spectral_efficiency": "Capacity expressed in Mbps, never in Hz."
+  }
+}

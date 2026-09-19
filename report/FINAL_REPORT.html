@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI-Native 6G Slice Scheduling — Final Project Report</title>
+<style>html{color-scheme:light dark}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}
+@media print{
+  /* Whole-section avoid-page left half-empty pages; only keep small units intact. */
+  body{background:#fff !important;color:#12161c !important;font-size:10.4pt}
+  .verdict,.ledger,.tw,.note,.dfx,.bar{break-inside:avoid}
+  h2,h4,.sec-head{break-after:avoid}
+  section{padding-block:16px 2px}
+  header.mast{padding-block:0 14px}
+  .wrap{padding-block:0 8px;max-width:none}
+  pre{break-inside:avoid;font-size:8.4pt}
+  table{font-size:8.6pt} th,td{padding:5px 8px}
+  a{color:#0f7b6c}
+}
+</style>
+<title>AI-Native 6G Slice Scheduling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#f6f7f6; --raise:#ffffff; --ink:#12161c; --body:#28303a; --slate:#586270;
+  --hair:#dfe3e0; --hair2:#eceeeb;
+  --signal:#0f7b6c; --signal-soft:#e4f1ee;
+  --amber:#b4690e; --amber-soft:#fbf0e0;
+  --crit:#a32e26; --crit-soft:#f9e8e6;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --serif:"IBM Plex Serif",Georgia,"Times New Roman",serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0e1216; --raise:#161b21; --ink:#eef1f3; --body:#c3cbd3; --slate:#8e99a5;
+  --hair:#252c34; --hair2:#1c222a;
+  --signal:#2aa892; --signal-soft:#11302c;
+  --amber:#d99231; --amber-soft:#2e2313;
+  --crit:#d9645a; --crit-soft:#2e1816;
+}}
+:root[data-theme="dark"]{
+  --paper:#0e1216; --raise:#161b21; --ink:#eef1f3; --body:#c3cbd3; --slate:#8e99a5;
+  --hair:#252c34; --hair2:#1c222a;
+  --signal:#2aa892; --signal-soft:#11302c;
+  --amber:#d99231; --amber-soft:#2e2313;
+  --crit:#d9645a; --crit-soft:#2e1816;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--body);font-family:var(--serif);
+  font-size:16.5px;line-height:1.62;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:0 72px}
+h1,h2,h3,h4,.u{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+.u{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--slate)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* masthead */
+header.mast{border-bottom:2px solid var(--ink);padding-block:52px 22px;margin-bottom:8px}
+header.mast .kicker{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--signal);font-weight:600}
+header.mast h1{font-size:clamp(1.9rem,4.6vw,3rem);line-height:1.1;margin:.32em 0 .2em;font-weight:700;letter-spacing:-.02em}
+header.mast .sub{font-size:1.05rem;color:var(--slate);max-width:62ch;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:22px;font-family:var(--mono);
+  font-size:.74rem;color:var(--slate)}
+.meta b{color:var(--ink);font-weight:600}
+
+/* section with margin rail */
+section{padding-block:34px 4px;border-top:1px solid var(--hair2)}
+section:first-of-type{border-top:none}
+.sec-head{display:grid;grid-template-columns:1fr;gap:2px;margin-bottom:14px}
+.sec-head .num{font-family:var(--mono);font-size:.72rem;color:var(--signal);font-weight:600;letter-spacing:.06em}
+.sec-head h2{font-size:1.32rem;margin:0;font-weight:600;letter-spacing:-.01em}
+@media(min-width:900px){
+  section{display:grid;grid-template-columns:82px 1fr;column-gap:30px}
+  .sec-head{grid-column:1/2;display:block;position:sticky;top:24px;align-self:start}
+  .sec-head h2{font-size:.84rem;color:var(--slate);font-weight:600;margin-top:3px}
+  .sec-body{grid-column:2/3}
+}
+p{max-width:68ch}
+p+p{margin-top:.85em}
+.lede{font-size:1.06rem;color:var(--ink)}
+
+/* verdict strip */
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(154px,1fr));gap:1px;
+  background:var(--hair);border:1px solid var(--hair);margin:4px 0 26px}
+.vc{background:var(--raise);padding:13px 15px}
+.vc .l{font-family:var(--mono);font-size:.64rem;letter-spacing:.09em;text-transform:uppercase;color:var(--slate)}
+.vc .v{font-family:var(--sans);font-size:1.18rem;font-weight:600;color:var(--ink);margin-top:3px;letter-spacing:-.01em}
+.vc .v.ok{color:var(--signal)}
+.vc .v.part{color:var(--amber)}
+
+/* ledger: measured -> achievable */
+.ledger{border:1px solid var(--hair);background:var(--raise);margin:18px 0}
+.ledger .lh{padding:10px 16px;border-bottom:1px solid var(--hair);background:var(--hair2)}
+.lrow{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:baseline;
+  padding:11px 16px;border-bottom:1px solid var(--hair2)}
+.lrow:last-child{border-bottom:none}
+.lrow .nm{font-family:var(--sans);font-size:.92rem;color:var(--ink)}
+.lrow .nm small{display:block;color:var(--slate);font-size:.78rem;font-family:var(--serif)}
+.lrow .msr{font-family:var(--mono);font-size:1rem;font-weight:600;color:var(--ink)}
+.lrow .gap{font-family:var(--mono);font-size:.78rem;color:var(--slate);min-width:7ch;text-align:right}
+.lrow.bound{background:var(--signal-soft)}
+.lrow.bound .msr{color:var(--signal)}
+.lrow.learn .msr{color:var(--amber)}
+
+/* bar chart: one measure, one hue, direct labels */
+.bars{margin:16px 0 8px}
+.bar{display:grid;grid-template-columns:minmax(96px,168px) 1fr auto;gap:10px;align-items:center;
+  padding:3px 0;font-size:.84rem}
+.bar .bl{font-family:var(--sans);color:var(--body);font-size:.8rem;text-align:right}
+.bar .bt{background:var(--hair2);height:15px;position:relative}
+.bar .bf{height:100%;background:var(--signal);opacity:.82}
+.bar.hl .bf{background:var(--amber)}
+.bar .bv{font-family:var(--mono);font-size:.78rem;color:var(--ink);min-width:6.5ch}
+.boundline{border-left:2px dashed var(--signal);padding-left:9px;margin:9px 0 0 0;
+  font-family:var(--mono);font-size:.74rem;color:var(--signal)}
+
+/* tables */
+.tw{overflow-x:auto;margin:16px 0;border:1px solid var(--hair)}
+table{border-collapse:collapse;width:100%;font-size:.84rem;background:var(--raise)}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--hair2);white-space:nowrap}
+th{font-family:var(--sans);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--slate);font-weight:600;background:var(--hair2)}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+tbody tr:last-child td{border-bottom:none}
+td.name{font-family:var(--sans);font-size:.83rem;color:var(--ink);white-space:normal;min-width:16ch}
+
+/* defect register - numbering is earned: it is an ordered register */
+.reg{counter-reset:d;margin:16px 0}
+.dfx{counter-increment:d;display:grid;grid-template-columns:auto 1fr;gap:14px;
+  padding:13px 0;border-bottom:1px solid var(--hair2)}
+.dfx:last-child{border-bottom:none}
+.dfx::before{content:counter(d,decimal-leading-zero);font-family:var(--mono);font-size:.74rem;
+  font-weight:600;color:var(--crit);padding-top:3px}
+.dfx h4{margin:0 0 3px;font-size:.93rem;font-weight:600}
+.dfx p{margin:0;font-size:.88rem;max-width:64ch}
+.dfx .eff{font-family:var(--mono);font-size:.78rem;color:var(--signal);margin-top:4px;display:block}
+
+/* callouts */
+.note{border-left:3px solid var(--amber);background:var(--amber-soft);padding:13px 16px;margin:18px 0}
+.note.crit{border-left-color:var(--crit);background:var(--crit-soft)}
+.note.good{border-left-color:var(--signal);background:var(--signal-soft)}
+.note p{margin:0;font-size:.92rem;max-width:66ch}
+.note p+p{margin-top:.6em}
+.note .u{display:block;margin-bottom:5px}
+
+ul.tight{margin:.6em 0;padding-left:1.15em;max-width:66ch}
+ul.tight li{margin:.32em 0;font-size:.94rem}
+code{font-family:var(--mono);font-size:.86em;background:var(--hair2);padding:1px 5px;color:var(--ink)}
+pre{overflow-x:auto;background:var(--raise);border:1px solid var(--hair);padding:13px 15px;
+  font-family:var(--mono);font-size:.8rem;line-height:1.6;color:var(--body);margin:14px 0}
+footer{border-top:2px solid var(--ink);margin-top:44px;padding-top:16px;
+  font-family:var(--mono);font-size:.74rem;color:var(--slate)}
+a{color:var(--signal)}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+
+<header class="mast">
+  <div class="kicker">Final Project Report · M.Tech CSE</div>
+  <h1>Artificial Intelligence-Native 6G Networks</h1>
+  <p class="sub">Intelligent resource management, network orchestration, and an oracle-bounded
+  answer to when learning actually helps.</p>
+  <div class="meta">
+    <span>Dataset <b>Zenodo 10.5281/zenodo.21625252</b></span>
+    <span>Records <b>15,760</b></span>
+    <span>Tests <b>124 passed</b></span>
+    <span>Compute <b>NVIDIA B200 (MIG 1g.45gb)</b></span>
+  </div>
+</header>
+
+<section>
+  <div class="sec-head"><div class="num">A</div><h2>Status</h2></div>
+  <div class="sec-body">
+    <div class="verdict">
+      <div class="vc"><div class="l">Project</div><div class="v ok">PASS</div></div>
+      <div class="vc"><div class="l">Simulation</div><div class="v ok">PASS</div></div>
+      <div class="vc"><div class="l">AI model</div><div class="v ok">PASS</div></div>
+      <div class="vc"><div class="l">Resource mgmt</div><div class="v ok">PASS</div></div>
+      <div class="vc"><div class="l">Orchestration</div><div class="v part">PARTIAL</div></div>
+      <div class="vc"><div class="l">Dashboard</div><div class="v ok">PASS</div></div>
+      <div class="vc"><div class="l">Tests</div><div class="v ok">124 / 0</div></div>
+      <div class="vc"><div class="l">Static analysis</div><div class="v ok">0 findings</div></div>
+    </div>
+    <p class="lede">Every component runs, every number in this report is regenerated from a
+    result file, and 124 automated tests pass with zero static-analysis findings.
+    Orchestration is marked <b>partial</b> for one honest reason: slice orchestration works,
+    but VNF placement, service chaining, routing and edge/cloud tiers are not implemented,
+    so the dashboard reports them as <span class="mono">UNAVAILABLE</span> rather than
+    filling them with plausible numbers.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="num">B</div><h2>What it does</h2></div>
+  <div class="sec-body">
+    <p>A finite cell capacity <span class="mono">C</span> must be divided each epoch among
+    <span class="mono">K</span> concurrent users drawn from a real 5G trace, across three
+    slices whose service targets conflict. The controller picks per-slice capacity shares and
+    an intra-slice scheduling discipline; the simulator returns throughput, latency, SLA
+    compliance, energy and fairness, which feed back into the next observation.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Slice</th><th>Derived from</th><th class="n">Latency target</th><th class="n">Min rate</th></tr></thead>
+      <tbody>
+        <tr><td class="name">eMBB</td><td>mean demand ≥ 1500 Mbps</td><td class="n">50 ms</td><td class="n">0.80</td></tr>
+        <tr><td class="name">URLLC</td><td>mean latency ≤ 20 ms</td><td class="n">10 ms</td><td class="n">0.95</td></tr>
+        <tr><td class="name">mMTC</td><td>remainder</td><td class="n">200 ms</td><td class="n">0.50</td></tr>
+      </tbody>
+    </table></div>
+    <p>The application-type legend is not published with the dataset, so slices are derived
+    from each type's own measured statistics rather than assumed. Demands, latencies and
+    signal levels are <b>measured</b>; capacity, the SNR mapping, the power model and the SLA
+    targets are <b>modelling parameters defined in this work</b>. Everything here is a
+    simulation result, not a testbed measurement.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="num">C</div><h2>Headline result</h2></div>
+  <div class="sec-body">
+    <p>The project's contribution is not a new learner. It is the <b>achievability bound</b>:
+    for every decision slot we compute what the best possible action would have scored, then
+    judge policies against that rather than against each other.</p>
+
+    <div class="ledger">
+      <div class="lh"><span class="u">Composite reward · mean over 5 evaluation seeds · 112-action space</span></div>
+      <div class="lrow bound"><div class="nm">Per-step oracle<small>upper bound, not deployable</small></div><div class="msr">0.6347</div><div class="gap">—</div></div>
+      <div class="lrow"><div class="nm">DemandProp + SmallestFirst<small>best deployable heuristic</small></div><div class="msr">0.6296</div><div class="gap">−0.81%</div></div>
+      <div class="lrow"><div class="nm">DemandProp + MaxC/I</div><div class="msr">0.6270</div><div class="gap">−1.21%</div></div>
+      <div class="lrow learn"><div class="nm">Double DQN<small>3 training seeds, ±0.0101</small></div><div class="msr">0.6135</div><div class="gap">−3.34%</div></div>
+      <div class="lrow learn"><div class="nm">PPO<small>3 training seeds, ±0.0127</small></div><div class="msr">0.5546</div><div class="gap">−12.6%</div></div>
+      <div class="lrow"><div class="nm">Round-robin<small>the usual baseline</small></div><div class="msr">0.4695</div><div class="gap">−26.0%</div></div>
+    </div>
+
+    <div class="note crit">
+      <span class="u">The finding</span>
+      <p>A demand- and channel-aware heuristic sits within <b>0.81%</b> of the oracle. Deep RL,
+      properly trained over three seeds, does <b>not</b> reach it — yet the same DQN beats
+      round-robin by <b>31%</b>. Both statements are true. Only the bound makes the second one
+      visible, and published DRL slicing work commonly reports gains of 10–40% over exactly
+      this kind of baseline.</p>
+    </div>
+
+    <p>The obvious objection is that 112 discrete actions are too coarse to leave room. We
+    removed the restriction entirely and allocated per user in ℝ₊<sup>K</sup>, of which the
+    discrete space is a strict subset.</p>
+
+    <div class="tw"><table>
+      <thead><tr><th>Test of the objection</th><th class="n">Result</th></tr></thead>
+      <tbody>
+        <tr><td class="name">Unrestricted optimum vs 112-action oracle, 960 identical slots</td><td class="n">+0.312% mean · 0.000% median</td></tr>
+        <tr><td class="name">Adversarial search (Powell + Nelder–Mead, 10 starts/slot)</td><td class="n">1,479,920 objective evals</td></tr>
+        <tr><td class="name">Slots where the search beat the best discrete action</td><td class="n">23 / 120 (19%)</td></tr>
+        <tr><td class="name">Mean gain where it did</td><td class="n">0.166%</td></tr>
+        <tr><td class="name">Correlation of gain with offered load</td><td class="n">r = 0.54</td></tr>
+      </tbody>
+    </table></div>
+
+    <p>0.166% is an order of magnitude below the 2.6% by which the learned policies trail the
+    heuristic, so <b>action-space granularity does not explain the negative result</b>. The
+    structural reason: the objective is throughput-dominated and its SLA term rewards serving a
+    user <i>fully</i>, so the optimum sits on corner-type "fill in priority order" allocations —
+    exactly what the four scheduling disciplines already generate.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="num">D</div><h2>Evaluation was broken</h2></div>
+  <div class="sec-body">
+    <p>The inherited forecasting protocol used a chronological 70/15/15 split. The trace covers
+    a single day whose per-decile mean demand swings from 223 to 11,046 Mbps, so each split got
+    a different distribution — validation target variance was 0.12× training.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Protocol</th><th>Split</th><th>Model</th><th class="n">MAE (Mbps)</th><th class="n">R²</th></tr></thead>
+      <tbody>
+        <tr><td class="name">Chronological (original)</td><td>val</td><td>Transformer</td><td class="n">1201.4</td><td class="n">−0.245</td></tr>
+        <tr><td class="name">Chronological (original)</td><td>val</td><td>Persistence</td><td class="n">701.7</td><td class="n">+0.369</td></tr>
+        <tr><td class="name">Chronological (original)</td><td>test</td><td>Transformer</td><td class="n">1403.2</td><td class="n">−1.376</td></tr>
+        <tr><td class="name">Chronological (original)</td><td>test</td><td>Persistence</td><td class="n">38.1</td><td class="n">+0.994</td></tr>
+        <tr><td class="name">Blocked (this work)</td><td>val</td><td>Transformer</td><td class="n">467.4</td><td class="n">+0.953</td></tr>
+        <tr><td class="name">Blocked (this work)</td><td>test</td><td>Transformer</td><td class="n">478.2</td><td class="n">+0.938</td></tr>
+      </tbody>
+    </table></div>
+    <p>Under the original protocol the model scored <b>negative R² on both held-out splits</b>
+    and lost to copying the previous value. A rotating blocked split with a purge guard restores
+    R² ≈ 0.95 and beats persistence by ~22% MAE. <b>The model never changed — only the
+    measurement did.</b></p>
+    <div class="note">
+      <span class="u">Scope, stated honestly</span>
+      <p>Demand autocorrelation is 0.95 at lag 1 and still 0.89 at lag 120, so no purge width
+      decorrelates neighbouring blocks. These splits measure one-step-ahead <b>nowcasting</b>,
+      not extrapolation into an unseen regime. A cross-regime claim needs a multi-day trace.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="num">E</div><h2>Defects</h2></div>
+  <div class="sec-body">
+    <p>Eleven defects were found in the inherited project. Each has a regression test whose
+    docstring records the original wrong behaviour.</p>
+    <div class="reg">
+      <div class="dfx"><div><h4>Invalid forecasting split</h4><p>Chronological cut over one blocky day; R² negative on both splits, beaten by persistence.</p><span class="eff">val R² −0.245 → +0.951 · test −1.376 → +0.938</span></div></div>
+      <div class="dfx"><div><h4>No capacity constraint</h4><p>The RL environment coupled no users, so allocating ≈demand was optimal by construction and a DQN "win" demonstrated no scheduling intelligence.</p><span class="eff">resource management became a real 112-action problem</span></div></div>
+      <div class="dfx"><div><h4>Degenerate MDP</h4><p>Unbounded inter-slice spillover made all 28 slice-weight actions return byte-identical reward 0.6755 — the agent's only decision had no effect.</p><span class="eff">action reward spread 0.0000 → 0.5367</span></div></div>
+      <div class="dfx"><div><h4>DQN trained on a 100-row prefix</h4><p><code>reset()</code> always returned to row 0 while evaluation swept all 15,760 rows.</p><span class="eff">original DQN reward +20.6% · latency −49.5%</span></div></div>
+      <div class="dfx"><div><h4>"Temporal" transformer ignored time order</h4><p>No positional encoding: permuting the context moved the prediction by ~2e-7.</p><span class="eff">order-sensitive now · accuracy unchanged, reported as such</span></div></div>
+      <div class="dfx"><div><h4>Orchestrator degraded service while printing SUCCESS</h4><p>Scaled every allocation by <code>mean/max × 0.9</code>, unrelated to any objective.</p><span class="eff">served +21.2% · unmet −100% · latency −41.1%</span></div></div>
+      <div class="dfx"><div><h4>Silent fallback to synthetic data</h4><p><code>load_primary()</code> could load the synthetic extension and report it as the real trace.</p><span class="eff">now refuses unless SIXG_ALLOW_SYNTHETIC=1</span></div></div>
+      <div class="dfx"><div><h4>Efficiency metric clamped its denominator</h4><p>Users demanding under 1 Mbps were scored against 1 Mbps.</p><span class="eff">DQN efficiency 0.950 → 0.995</span></div></div>
+      <div class="dfx"><div><h4>cwd-dependent paths</h4><p>Every script only worked from the project root; the experiment runner crashed from <code>experiments/</code>.</p><span class="eff">scripts run from any directory</span></div></div>
+      <div class="dfx"><div><h4>Dead configuration</h4><p><code>configs/*.yaml</code> shipped but were read by nothing.</p><span class="eff">config now drives the runs, with validation</span></div></div>
+      <div class="dfx"><div><h4>Portability and hygiene</h4><p><code>"python"</code> on python3-only hosts; an autograd graph built during action selection; figures gitignored.</p><span class="eff">fixed</span></div></div>
+    </div>
+
+    <div class="note crit">
+      <span class="u">Defects in my own work — 13 more</span>
+      <p>Three <b>measurement</b> bugs in the follow-up study, each of which flattered a learned
+      policy: the bound scored on 3 seeds while heuristics used 5; the load sweep compared bound
+      and oracle on <i>different</i> slots (producing an impossible −3.4% headroom); and the
+      candidate set did not contain all 112 discrete actions, so the "bound" was not a true
+      superset. Under one common protocol PPO-continuous fell from 0.6281 to <b>0.5825</b> —
+      from "best policy" to below every strong heuristic.</p>
+      <p>Then: a Streamlit <code>pages/</code> naming collision that rendered 15 blank pages; a
+      shipped script left dead by a <code>ModuleNotFoundError</code>; an <b>unbounded recursion</b>
+      where the report generator runs the test suite and the suite runs the report generator; a
+      pandas <code>FutureWarning</code> that would break on upgrade; three DOCX conversion bugs
+      that silently deleted content; and a test suite writing 85 stray folders into
+      <code>results/</code>.</p>
+    </div>
+    <p>Two lessons generalise. <b>108 tests passed while a shipped script was completely
+    broken</b>, because nothing executed it — so the suite now runs every entry point, from a
+    foreign working directory, and checks <code>--help</code>. And a 25-slot pilot of the
+    adversarial search found <i>zero</i> improvements where the 120-slot run found 23: null
+    results are sample-size sensitive, and the larger measurement is the one reported.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="num">F</div><h2>Results</h2></div>
+  <div class="sec-body">
+    <p class="u" style="margin-bottom:4px">Ablation — composite reward</p>
+    <div class="bars">
+      <div class="bar"><div class="bl">Round-robin only</div><div class="bt"><div class="bf" style="width:66%"></div></div><div class="bv">0.4695</div></div>
+      <div class="bar"><div class="bl">+ demand weights</div><div class="bt"><div class="bf" style="width:82%"></div></div><div class="bv">0.5805</div></div>
+      <div class="bar"><div class="bl">+ channel discipline</div><div class="bt"><div class="bf" style="width:89%"></div></div><div class="bv">0.6270</div></div>
+      <div class="bar"><div class="bl">+ bounded overbooking</div><div class="bt"><div class="bf" style="width:89%"></div></div><div class="bv">0.6270</div></div>
+      <div class="bar hl"><div class="bl">− channel model</div><div class="bt"><div class="bf" style="width:77%"></div></div><div class="bv">0.5417</div></div>
+      <div class="bar hl"><div class="bl">− disciplines</div><div class="bt"><div class="bf" style="width:82%"></div></div><div class="bv">0.5805</div></div>
+      <div class="bar"><div class="bl">proactive (blind) obs</div><div class="bt"><div class="bf" style="width:87.6%"></div></div><div class="bv">0.6174</div></div>
+    </div>
+    <div class="boundline">per-step oracle 0.6347 — bars are scaled to it</div>
+    <p style="margin-top:14px">Channel awareness contributes most: removing the SNR model costs
+    13.6%. Bounded overbooking is worth almost nothing to the final heuristic, yet it is
+    indispensable — without it the action space is degenerate.</p>
+
+    <div class="note">
+      <span class="u">A second negative result: my reward redesign failed</span>
+      <p>A DQN trained on the <i>original</i> unnormalised reward scores <b>0.6200</b> on the
+      composite metrics; one trained on my normalised multi-objective reward scores
+      <b>0.6135</b>. The redesign did not help, and is reported as such.</p>
+    </div>
+
+    <p class="u" style="margin-top:22px;margin-bottom:4px">Robustness — the gap grows with load</p>
+    <div class="tw"><table>
+      <thead><tr><th>Condition</th><th class="n">Baseline</th><th class="n">Proposed</th><th class="n">Change</th><th class="n">Gap to oracle</th></tr></thead>
+      <tbody>
+        <tr><td class="name">Low traffic (0.5×)</td><td class="n">0.560</td><td class="n">0.696</td><td class="n">+24.2%</td><td class="n">0.43%</td></tr>
+        <tr><td class="name">Nominal (1.0×)</td><td class="n">0.470</td><td class="n">0.627</td><td class="n">+33.5%</td><td class="n">1.23%</td></tr>
+        <tr><td class="name">High (1.5×)</td><td class="n">0.411</td><td class="n">0.567</td><td class="n">+37.9%</td><td class="n">2.41%</td></tr>
+        <tr><td class="name">Overload (2.0×)</td><td class="n">0.391</td><td class="n">0.513</td><td class="n">+31.3%</td><td class="n">2.45%</td></tr>
+        <tr><td class="name">Severe overload (3.0×)</td><td class="n">0.333</td><td class="n">0.452</td><td class="n">+35.7%</td><td class="n">3.82%</td></tr>
+        <tr><td class="name">Capacity −50%</td><td class="n">0.385</td><td class="n">0.510</td><td class="n">+32.5%</td><td class="n">2.46%</td></tr>
+        <tr><td class="name">Flat channel</td><td class="n">0.466</td><td class="n">0.542</td><td class="n">+16.2%</td><td class="n">3.55%</td></tr>
+      </tbody>
+    </table></div>
+    <p>The heuristic holds across every regime, and the gap to the oracle widens monotonically
+    with load — 0.43% → 3.82%. <b>Congestion is where a learned controller still has something
+    to win</b>, and that is the single most promising next experiment.</p>
+
+    <p class="u" style="margin-top:22px;margin-bottom:4px">Scalability and hardware</p>
+    <div class="tw"><table>
+      <thead><tr><th>Users</th><th class="n">Reward</th><th class="n">ms / decision</th><th class="n">SLA violations</th></tr></thead>
+      <tbody>
+        <tr><td class="n">10</td><td class="n">0.739</td><td class="n">0.221</td><td class="n">0.167</td></tr>
+        <tr><td class="n">50</td><td class="n">0.686</td><td class="n">0.247</td><td class="n">0.229</td></tr>
+        <tr><td class="n">100</td><td class="n">0.679</td><td class="n">0.256</td><td class="n">0.247</td></tr>
+        <tr><td class="n">200</td><td class="n">0.663</td><td class="n">0.298</td><td class="n">0.314</td></tr>
+        <tr><td class="n">400</td><td class="n">0.620</td><td class="n">0.381</td><td class="n">0.392</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note">
+      <span class="u">Third negative result: the GPU does not help</span>
+      <p>DQN training took <b>28.5 s</b> on an NVIDIA B200 partition against <b>28.3 s</b> on CPU,
+      and single-decision inference <b>0.074 ms</b> against <b>0.031 ms</b>. The networks are small
+      and the simulator is NumPy on CPU, so the workload is deliberately not forced onto the GPU.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="num">G</div><h2>Deliverables</h2></div>
+  <div class="sec-body">
+    <div class="tw"><table>
+      <thead><tr><th>Artefact</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td class="name">Paper</td><td><code>paper/main.pdf</code> — 6-page IEEE two-column, 4 figures, 4 tables, 11 verified references (+ 9-page full version)</td></tr>
+        <tr><td class="name">Paper (Word)</td><td><code>paper/main.docx</code> — same content, figures embedded</td></tr>
+        <tr><td class="name">Dashboard</td><td>15 pages, modular backend wired to the real simulator</td></tr>
+        <tr><td class="name">Results</td><td>23 CSVs + <code>RESULTS.md</code> (Tables 0–7) + 79-row experiment registry</td></tr>
+        <tr><td class="name">Figures</td><td>11 result figures · 6 architecture diagrams · 15 dashboard screenshots</td></tr>
+        <tr><td class="name">Tests</td><td>124 across 9 files; pyflakes clean</td></tr>
+        <tr><td class="name">Docs</td><td>MANIFEST · README · PROJECT_WORKFLOW · README_DASHBOARD · FINAL_PROJECT_AUDIT · BASELINE_RESULTS</td></tr>
+      </tbody>
+    </table></div>
+<pre>./run.sh                          # dataset → training → experiments → figures → report → tests
+./run_dashboard.sh                # http://localhost:8501
+python experiments/run_all.py --stage all          # discrete programme (~45 min)
+python experiments/run_continuous.py --stage all   # continuous study
+cd paper &amp;&amp; ./build.sh            # main.pdf + main.docx
+python -m pytest tests -q         # 124 tests</pre>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="num">H</div><h2>Contribution &amp; limits</h2></div>
+  <div class="sec-body">
+    <p><b>Contribution.</b> An oracle-bounded evaluation protocol for slice scheduling, with
+    bounds for a structured discrete space (exhaustive) and for unrestricted per-user allocation
+    (exact for throughput, best-found for the composite). Applied here it converts "our DRL beats
+    round-robin by 31%" into a testable statement, and the answer is that the 31% measures a weak
+    baseline rather than intelligence. Secondary: a corrected forecasting protocol for single-day,
+    regime-heavy traces, and a contended slice-scheduling formulation with an explicit separation
+    of measured data from modelling assumptions.</p>
+    <p><b>Limits.</b> One day, one cell, 15,760 records — cross-regime generalisation cannot be
+    assessed. Slices are derived, not documented. No packet-level queueing, mobility, coding or
+    interference. The continuous bound is a search result, so the reported headroom is a lower
+    estimate. And the negative DRL result is a property of <i>this</i> trace and formulation, not
+    a general claim.</p>
+    <div class="note good">
+      <span class="u">Before submission</span>
+      <p>The paper's author block was inferred from the project account and is flagged
+      <code>VERIFY BEFORE SUBMISSION</code> in <code>main.tex</code>; add co-authors and your
+      supervisor. Related Work carries four verified citations and should be expanded with
+      venue-specific work.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Every figure in this report is regenerated from <span class="mono">results/*.csv</span>; none is
+  transcribed by hand. Simulation results, not testbed measurements.
+</footer>
+
+</div>
+
+</body>
+</html>

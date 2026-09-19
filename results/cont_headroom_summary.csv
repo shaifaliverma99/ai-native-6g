@@ -1,0 +1,2 @@
+slots,discrete_oracle_mean,continuous_bound_mean,hidden_headroom_pct_mean,hidden_headroom_pct_median,hidden_headroom_pct_p90,slots_where_continuous_strictly_better_pct,exact_throughput_opt_mean
+960,0.6427808999820606,0.644588685584852,0.31241576644514685,0.0,1.3784066131247747,21.458333333333332,0.6364005156669237

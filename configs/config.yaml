@@ -1,0 +1,26 @@
+seed: 42
+paths:
+  raw: data/raw
+  processed: data/processed
+  models: models
+  results: results
+forecast:
+  window: 12
+  horizon: 1
+  batch_size: 256
+  epochs: 15
+  lr: 0.0005
+  d_model: 128
+  nhead: 8
+  layers: 3
+  dropout: 0.15
+rl:
+  episodes: 300
+  max_steps: 100
+  gamma: 0.97
+  lr: 0.0005
+  replay_size: 50000
+  batch_size: 512
+  epsilon_start: 1.0
+  epsilon_end: 0.05
+  epsilon_decay: 0.995

@@ -1,0 +1,31 @@
+\begin{table}[t]
+\centering
+\caption{Scope audit. The project brief enumerates a broad set of AI-native 6G
+technologies; this table records, before any result is presented, which of them this
+paper implements and evaluates. Nothing marked \emph{not implemented} is claimed as a
+contribution or used to support any number in this paper.}
+\label{tab:scope}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llp{4.6cm}}
+\toprule
+Technology & Status & Evidence / reason \\
+\midrule
+Intelligent resource allocation & \textbf{implemented} & \texttt{src/sixg/env.py}, \texttt{policies.py} \\
+Network slicing & \textbf{implemented} & 3 data-derived slices, \texttt{slices.py} \\
+Deep reinforcement learning & \textbf{implemented} & Double DQN, PPO, \texttt{agents.py} \\
+Transformer demand prediction & \textbf{implemented} & \texttt{src/models.py} \\
+Autonomous closed-loop orchestration & \textbf{implemented} & slice weights $\times$ discipline, feedback into next observation \\
+Achievability (oracle) bounds & \textbf{implemented} & \texttt{policies.py}, \texttt{continuous.py} \\
+Energy-aware objective & \textbf{implemented} & linear power model in the reward \\
+Explainable decisions & partial & decisions are a weight vector and a named discipline, inspectable; no XAI method applied \\
+Digital twin & \textbf{proxy only} & \texttt{ainative6g/components.py}, 20 lines, no validated physical model \\
+RIS, ISAC, semantic communication & \textbf{proxy only} & 11-line abstractions; used for no result \\
+Federated learning & \textbf{proxy only} & FedAvg utility, not trained federated \\
+Graph neural networks & not implemented & --- \\
+Foundation models / LLM control & not implemented & --- \\
+Multi-agent RL & not implemented & --- \\
+Edge/cloud tiers, VNF placement, routing & not implemented & single-cell model \\
+Quantum, satellite--terrestrial & not implemented & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}

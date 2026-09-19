@@ -1,0 +1,50 @@
+[
+  {
+    "file": "data/raw/synthetic_6g_extension.csv",
+    "rows": 20000,
+    "columns": [
+      "Timestamp",
+      "User_ID",
+      "Application_Type",
+      "Signal_Strength",
+      "Latency",
+      "Required_Bandwidth",
+      "Allocated_Bandwidth",
+      "Resource_Allocation"
+    ],
+    "missing": {
+      "Timestamp": 0,
+      "User_ID": 0,
+      "Application_Type": 0,
+      "Signal_Strength": 0,
+      "Latency": 0,
+      "Required_Bandwidth": 0,
+      "Allocated_Bandwidth": 0,
+      "Resource_Allocation": 0
+    }
+  },
+  {
+    "file": "data/raw/augmented_dataset_ready.csv",
+    "rows": 15760,
+    "columns": [
+      "Timestamp",
+      "User_ID",
+      "Application_Type",
+      "Signal_Strength",
+      "Latency",
+      "Required_Bandwidth",
+      "Allocated_Bandwidth",
+      "Resource_Allocation"
+    ],
+    "missing": {
+      "Timestamp": 0,
+      "User_ID": 0,
+      "Application_Type": 0,
+      "Signal_Strength": 0,
+      "Latency": 0,
+      "Required_Bandwidth": 0,
+      "Allocated_Bandwidth": 0,
+      "Resource_Allocation": 0
+    }
+  }
+]

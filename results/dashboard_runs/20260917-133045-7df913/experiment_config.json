@@ -1,0 +1,24 @@
+{
+  "run_id": "20260917-133045-7df913",
+  "kind": "presentation_demo",
+  "timestamp": "2026-09-17T13:30:45",
+  "seed": 42,
+  "config": {
+    "users": 20,
+    "load_factor": 1.5,
+    "capacity_ratio": 0.6,
+    "steps": 64,
+    "overbook": 1.5,
+    "observable": "reactive",
+    "channel_aware": true,
+    "seed": 42
+  },
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA B200 MIG 1g.45gb"
+  },
+  "model_version": {
+    "forecaster_mtime": "2026-09-17T13:11:39"
+  }
+}
