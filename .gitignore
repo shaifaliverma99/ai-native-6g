@@ -24,3 +24,7 @@ results/raw/
 # Generated figures stay tracked so the papers build from a clean clone.
 !figures/
 !presentation_assets/
+
+# runtime logs from scripts/serve_public.sh
+logs/
+.public_url
