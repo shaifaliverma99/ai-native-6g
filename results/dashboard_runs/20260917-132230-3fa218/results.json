@@ -1,0 +1,15 @@
+{
+  "episode": 0.5,
+  "reward": 0.6654064166722746,
+  "throughput_mbps": 24325.02542918909,
+  "latency_ms": 50.425539702020714,
+  "p95_latency_ms": 79.67241639968015,
+  "energy_eff_mbps_per_w": 38.57773653335404,
+  "utilization": 0.572693307000714,
+  "fairness": 0.894030025031624,
+  "sla_violation_rate": 0.3515625,
+  "satisfaction": 0.892092892602234,
+  "energy_w": 533.0662738089543,
+  "unmet_mbps": 4070.8389144736757,
+  "waste": 0.005923707560936856
+}

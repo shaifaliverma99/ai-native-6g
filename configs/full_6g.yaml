@@ -1,0 +1,24 @@
+
+seed: 42
+system:
+  users: 20
+  bandwidth_mhz: 100
+  edge_compute_units: 100
+ai:
+  forecasting: temporal_transformer
+  rl: dqn
+  future_rl: [ppo, sac, multi_agent_rl]
+  foundation_model: network_foundation_model_interface
+  orchestration: multi_agent
+modules:
+  network_slicing: true
+  digital_twin: true
+  ris: true
+  isac: true
+  semantic_communication: true
+  federated_learning: true
+  explainability: true
+evaluation:
+  metrics: [latency_ms, throughput, utilization, energy, unmet_demand, reward]
+  # training seeds actually used by experiments/run_all.py (add more to run more)
+  seeds: [42, 43, 44]

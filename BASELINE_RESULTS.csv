@@ -1,0 +1,39 @@
+category,item,metric,value,unit,provenance
+rl_baseline_original_env,Static,reward,-1.600859070788634,utility,SIMULATION
+rl_baseline_original_env,Static,latency,425.4394,ms,SIMULATION
+rl_baseline_original_env,Static,efficiency,0.80016875,ratio,SIMULATION
+rl_baseline_original_env,Heuristic,reward,0.3223114705053607,utility,SIMULATION
+rl_baseline_original_env,Heuristic,latency,134.6499,ms,SIMULATION
+rl_baseline_original_env,Heuristic,efficiency,0.9501939,ratio,SIMULATION
+rl_baseline_original_env,DQN,reward,0.4711784400282248,utility,SIMULATION
+rl_baseline_original_env,DQN,latency,38.40248,ms,SIMULATION
+rl_baseline_original_env,DQN,efficiency,0.9947113,ratio,SIMULATION
+forecaster,val/transformer,mae,0.1359968334436416,-,SIMULATION on REAL data
+forecaster,val/transformer,rmse,0.2182197719812393,-,SIMULATION on REAL data
+forecaster,val/transformer,r2,0.9529319227253408,-,SIMULATION on REAL data
+forecaster,val/transformer,mae_mbps,467.37799072265625,Mbps,SIMULATION on REAL data
+forecaster,val/persistence,mae,0.1752286702394485,-,SIMULATION on REAL data
+forecaster,val/persistence,rmse,0.3051309883594513,-,SIMULATION on REAL data
+forecaster,val/persistence,r2,0.9079739416155438,-,SIMULATION on REAL data
+forecaster,val/persistence,mae_mbps,602.2053833007812,Mbps,SIMULATION on REAL data
+forecaster,test/transformer,mae,0.1391328275203704,-,SIMULATION on REAL data
+forecaster,test/transformer,rmse,0.2358132451772689,-,SIMULATION on REAL data
+forecaster,test/transformer,r2,0.9381987617477364,-,SIMULATION on REAL data
+forecaster,test/transformer,mae_mbps,478.1553955078125,Mbps,SIMULATION on REAL data
+forecaster,test/persistence,mae,0.1807427704334259,-,SIMULATION on REAL data
+forecaster,test/persistence,rmse,0.3304400146007538,-,SIMULATION on REAL data
+forecaster,test/persistence,r2,0.878648239759249,-,SIMULATION on REAL data
+forecaster,test/persistence,mae_mbps,621.1555786132812,Mbps,SIMULATION on REAL data
+execution,audit_dataset,wall_seconds,0.36,s,MEASURED
+execution,prepare_data,wall_seconds,0.98,s,MEASURED
+execution,train_forecaster,wall_seconds,11.96,s,MEASURED
+execution,train_dqn,wall_seconds,57.18,s,MEASURED
+execution,evaluate,wall_seconds,2.32,s,MEASURED
+not_implemented,throughput,value,,N/A,UNAVAILABLE: Original env has no capacity constraint and no aggregate throughput metric.
+not_implemented,packet_loss,value,,N/A,UNAVAILABLE: No packet-level model anywhere in the project.
+not_implemented,resource_utilization,value,,N/A,UNAVAILABLE: Undefined without a capacity constraint (original env allocates freely).
+not_implemented,energy_consumption,value,,N/A,UNAVAILABLE: No power model in the original env (added later in src/sixg/env.py).
+not_implemented,qos_satisfaction,value,,N/A,UNAVAILABLE: No SLA/QoS targets in the original env.
+not_implemented,sla_violations,value,,N/A,UNAVAILABLE: No SLA targets in the original env.
+not_implemented,fairness,value,,N/A,UNAVAILABLE: Single user per step: fairness is undefined.
+not_implemented,spectral_efficiency,value,,N/A,"UNAVAILABLE: Capacity expressed in Mbps, never in Hz."

@@ -1,0 +1,9 @@
+# Dashboard-only dependencies (the dashboard itself is lightweight).
+# The project's compute stack is in requirements-b200.txt; install that too.
+streamlit>=1.30
+plotly>=5.18
+pandas>=2.1
+numpy>=1.26,<3
+psutil>=5.9          # real host CPU/RAM telemetry
+tabulate>=0.9        # markdown tables in the generated report
+pytest>=8.0          # dashboard + backend tests

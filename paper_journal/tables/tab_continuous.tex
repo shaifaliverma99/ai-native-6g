@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Unrestricted per-user continuous allocation, $b\in\mathbb{R}_+^K$, $\sum_k b_k\le C$. The best-found bound is a search result, not a proven optimum.}
+\label{tab:continuous}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Policy & Type & Reward & s.d. & Thr.\,(Mbps) & SLA viol. & Fairness \\
+\midrule
+Best-found bound (not deployable) & bound & 0.6346 & 0.0808 & 26248.9743 & 0.3222 & 0.8978 \\
+MaxC/I (exact throughput opt) & heuristic & 0.6262 & 0.0836 & 26445.0208 & 0.3157 & 0.8252 \\
+DemandProportional & heuristic & 0.5913 & 0.1013 & 24642.4675 & 0.4549 & 0.9384 \\
+PPO-continuous (mean over train seeds) & learned & 0.5825 & 0.0014 & 23692.5338 & 0.4859 & 0.9580 \\
+Equal & heuristic & 0.5800 & 0.1208 & 23164.5730 & 0.4938 & 0.9723 \\
+NeedProportional & heuristic & 0.5741 & 0.1320 & 21889.5296 & 0.5143 & 1.0000 \\
+CappedNeed & heuristic & 0.5741 & 0.1320 & 21889.5146 & 0.5143 & 1.0000 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

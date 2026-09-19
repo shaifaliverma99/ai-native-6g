@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\caption{Component ablation on the discrete action space.}
+\label{tab:ablation}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Configuration & Reward & Thr.\,(Mbps) & Lat.\,(ms) & SLA viol. & Fairness \\
+\midrule
+RoundRobin only (no demand, no channel) & 0.4695 & 13643.4198 & 62.5171 & 0.6854 & 0.9987 \\
++ demand-proportional weights & 0.5805 & 22567.0595 & 49.0939 & 0.5630 & 0.9972 \\
++ channel-aware discipline (MaxCI) & 0.6270 & 26488.4232 & 48.3467 & 0.3750 & 0.8301 \\
++ bounded overbooking & 0.6270 & 26488.4232 & 48.3467 & 0.3750 & 0.8301 \\
+- overbooking (strict isolation) & 0.6269 & 26486.3243 & 48.3542 & 0.3750 & 0.8300 \\
+- channel model (flat SNR) & 0.5417 & 17632.4934 & 53.1646 & 0.4870 & 0.7456 \\
+- disciplines (prop-fair only) & 0.5805 & 22567.0595 & 49.0939 & 0.5630 & 0.9972 \\
+proactive obs (blind) & 0.6174 & 26123.0398 & 49.0073 & 0.3844 & 0.8205 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

@@ -1,0 +1,615 @@
+\documentclass[journal]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite,amsmath,amssymb,graphicx,booktabs,url,xcolor,balance}
+\usepackage[hidelinks]{hyperref}
+\input{macros}
+\newcommand{\NI}{\textcolor{red}{\textbf{[NOT IMPLEMENTED]}}}
+\begin{document}
+
+\title{Oracle-Bounded Evaluation of AI-Native Resource Management in 6G Networks:\\
+How Much Improvement Was Available?}
+
+\author{Abhinav Kotnala%
+\thanks{A. Kotnala is with the Department of Computer Science and Engineering,
+Graphic Era University, Dehradun, India (e-mail: abhinavkotnala.cse@geu.ac.in).
+\emph{Verify author list and affiliation before submission.}}}
+
+\maketitle
+
+\begin{abstract}
+Artificial-intelligence-native operation is a defining ambition of sixth-generation (6G)
+networks, and deep reinforcement learning (DRL) is the most frequently proposed mechanism
+for slice resource management. Surveys of that literature report improvements of 10--40\%
+over traditional baselines. Such figures are interpretable only if the baseline is strong:
+absent an estimate of what was \emph{achievable}, an improvement over a weak scheduler
+cannot be distinguished from intelligence. This paper contributes an evaluation
+methodology rather than a new learner. We formulate capacity-constrained multi-slice
+scheduling on a real public 5G trace, and for every decision epoch we compute a
+\emph{per-step achievability bound}: exhaustively over a structured space of 112 actions,
+and by an exact throughput solution plus a documented best-found search over unrestricted
+per-user allocation in $\mathbb{R}_+^K$. Measured against that bound, a demand- and
+channel-aware heuristic attains within \DiscGap\% of the optimum, while a Double DQN and
+PPO trained over three seeds fall below it --- even though the same DQN improves on
+round-robin by \DRLvsRR\%. Removing the action-space restriction alters the bound by only
+\HeadMean\% over \Slots{} identical slots, and an adversarial search of \VerEvals{}
+objective evaluations improves on the best discrete action on \VerSlotsPct\% of slots by a
+mean of \VerGainMean\%, so discretisation does not account for the outcome. We further show
+that the chronological train/test split conventionally applied to such traces is invalid
+when the trace spans a single day of heterogeneous regimes: the demand forecaster scores
+$R^2=\RsqValOrig$ and $\RsqTestOrig$ and is beaten by naive persistence, whereas a rotating
+blocked split restores $\RsqVal$ and $\RsqTest$. Two further negative results are reported:
+a normalised multi-objective reward does not outperform the original unnormalised reward,
+and GPU execution provides no speed-up for this workload. The achievability gap grows
+monotonically with offered load, localising congestion as the regime in which learned
+control remains worth attempting. All results are simulation results obtained on measured
+traffic; they are not testbed measurements.
+\end{abstract}
+
+\begin{IEEEkeywords}
+6G, AI-native networking, network slicing, radio resource management, deep reinforcement
+learning, achievability bound, evaluation methodology, reproducibility.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{T}{he} transition from fifth- to sixth-generation mobile networks is
+characterised less by a single new radio capability than by a change in how networks are
+operated. Early 6G visions place machine learning inside the control plane rather than
+beside it~\cite{saad2020vision}, and standardisation has moved in the same direction:
+ETSI's Zero-touch network and Service Management framework specifies closed loops in which
+monitoring, analytics, decision and action proceed without human
+intervention~\cite{etsi_zsm002,etsi_zsm009}.
+
+Resource management under network slicing is the canonical instance of this problem. A base
+station must divide a finite radio capacity among service classes whose objectives
+conflict: enhanced mobile broadband (eMBB) requires sustained rate, ultra-reliable
+low-latency communication (URLLC) requires bounded delay, and massive machine-type
+communication (mMTC) tolerates both. Conventional rule-based and static optimisation
+approaches are attractive because they are analysable, but they are configured against
+assumed traffic; when demand, channel quality and slice mix vary within minutes, a fixed
+configuration is optimal only by coincidence.
+
+That argument has motivated a large body of work applying DRL to slice resource
+management, surveyed comprehensively by Hurtado S\'anchez \emph{et
+al.}~\cite{hurtado2022drl}. That survey reports gains of 10--40\% over traditional
+baselines across the literature and simultaneously identifies limited simulation realism
+and weak reproducibility as principal open problems. The present paper takes a narrower
+question seriously: \emph{how much improvement was available in the first place?}
+
+A policy that improves on round-robin by 30\% has demonstrated something only if
+round-robin is close to the best achievable allocation. If a simple demand-aware rule
+already attains near-optimal utility, a 30\% margin measures the weakness of the reference
+point rather than the intelligence of the learner. The reference point is chosen by the
+authors of each study; the achievable optimum is not. Making the latter explicit converts
+a qualitative claim into a measurable one.
+
+\textbf{Scope.} This paper is deliberately narrow relative to the breadth of the AI-native
+6G agenda. Table~\ref{tab:scope} records, before any result is presented, which
+technologies are implemented and evaluated here and which are not. Components present only
+as labelled abstractions --- a digital-twin simulator, and reconfigurable intelligent
+surface (RIS), integrated sensing and communication (ISAC), semantic-communication and
+federated-averaging utilities --- are used for no performance claim in this paper.
+
+\input{scope_table}
+
+\textbf{Contributions.} This work makes five contributions, each stated with what is new,
+why it is needed, how it is implemented and evaluated, and which limitation of existing
+work it addresses; Section~\ref{sec:contrib} expands them.
+\begin{enumerate}
+\item A \emph{per-step achievability bound} for multi-slice scheduling, computed
+exhaustively over a structured action space and by exact and best-found methods over
+unrestricted allocation.
+\item A measured answer to whether DRL improves on strong heuristics in this setting; the
+answer is negative and is reported as such.
+\item A demonstration that the result is not an artefact of action-space granularity,
+established by adversarial search rather than by argument.
+\item A corrected evaluation protocol for demand forecasting on short,
+regime-heterogeneous traces.
+\item A load-resolved characterisation of where achievability headroom remains.
+\end{enumerate}
+
+\section{Background and Related Work}
+\textbf{Learned resource allocation for slicing.} DRL is the dominant proposal for slice
+resource management~\cite{hurtado2022drl}, typically formulating allocation as a Markov
+decision process and training value-based~\cite{mnih2015dqn,vanhasselt2016double} or
+policy-gradient~\cite{schulman2017ppo,schulman2015gae} agents against simulated traffic.
+Graph neural networks have been applied to radio resource management to obtain
+permutation-equivariance and scalability in the number of
+users~\cite{eisen2020gnn,wang2022decentralized,shen2023gnn}; we adopt the equivariance
+principle for our continuous-allocation policy without adopting a graph formulation, as
+Section~\ref{sec:method} explains.
+
+\textbf{Evaluation rigour.} Henderson \emph{et al.}~\cite{henderson2018matters} showed that
+seed variance, hyperparameters and codebase differences can dominate reported deep-RL
+improvements, and argued that without standardised reporting it is difficult to establish
+whether a gain over prior art is meaningful. Our results add a complementary failure mode:
+even when seeds, variance and convergence are reported correctly, a comparison misleads if
+the \emph{reference point} is weak rather than optimal. The two concerns compose.
+
+\textbf{Classical scheduling.} The intra-slice disciplines used here are long established.
+Greedy selection by channel quality and proportional-fair variants trade throughput against
+fairness, and exploiting channel fluctuation for multiuser gain is a classical
+result~\cite{viswanath2002opportunistic}. That these rules remain near-optimal in our
+setting is itself a finding, because a learned policy must surpass them rather than
+round-robin.
+
+\textbf{Evaluation protocols for prediction.} Bergmeir \emph{et al.}~\cite{bergmeir2018cv}
+analyse the validity of cross-validation for autoregressive prediction and report that
+blocked cross-validation yields more accurate estimates than a single out-of-sample split
+for stationary series. Our trace is strongly autocorrelated and regime-heterogeneous within
+one day; we find the single chronological split does not merely degrade accuracy but
+inverts the ranking against a persistence baseline.
+
+\textbf{Technologies surveyed but not evaluated here.} For completeness we note the
+adjacent literature the project brief enumerates: digital twin
+networks~\cite{kuruvatti2022dt,lin2023dtn,alkhateeb2023dt}, semantic
+communication~\cite{xie2021semantic}, federated learning~\cite{mcmahan2017fedavg},
+explainable AI for O-RAN~\cite{brik2024xai} and large language models for
+telecommunications~\cite{zhou2024llmtelecom}. None of these is evaluated in this paper; they
+are cited to position the work, not to claim coverage.
+
+\section{Research Gap and Motivation}
+Three gaps follow from the literature above.
+
+\emph{G1 --- Achievability is rarely quantified.} We are not aware of prior
+slice-scheduling work that reports a per-step achievability bound alongside its baseline
+comparison. Without one, the reported margin is a function of the chosen baseline.
+
+\emph{G2 --- Evaluation protocols are inherited uncritically.} The chronological split is
+standard, and is invalid on short regime-heterogeneous traces for reasons that are
+measurable (Section~\ref{sec:res-forecast}), not merely theoretical.
+
+\emph{G3 --- Negative results are under-reported.} The conditions under which learned
+control does \emph{not} help remain largely undocumented, so practitioners cannot tell
+whether their instance is one of them.
+
+This paper addresses G1 directly, G2 as a prerequisite for any prediction claim, and G3 by
+reporting three negative results in full.
+
+\section{Problem Formulation}
+\subsection{System model}
+At decision epoch $t$ the cell serves $K$ concurrent users drawn from consecutive rows of a
+measured 5G trace~\cite{zenodo5gslicing}. User $k$ has measured demand $d_k$ (Mbps),
+measured baseline latency $l_k$ (ms), measured signal strength $s_k$ (dBm) and a slice
+index $\sigma_k \in \{\text{eMBB},\text{URLLC},\text{mMTC}\}$. The scheduler assigns
+$b_k \ge 0$ subject to a sum-capacity constraint.
+
+Channel quality enters through a relative spectral efficiency
+\begin{equation}
+e_k = \frac{\log_2(1+\mathrm{SNR}_k)}{\log_2(1+\mathrm{SNR}_{\mathrm{ref}})},\qquad
+\mathrm{SNR}^{\mathrm{dB}}_k = \mathrm{clip}(s_k - N_0, 0, 30),
+\end{equation}
+with $N_0 = -110$\,dBm and $\mathrm{SNR}_{\mathrm{ref}} = 15$\,dB, so a user with a poor
+channel consumes more capacity for the same delivered rate. Served rate, realised latency
+and site power are
+\begin{align}
+r_k &= \min(d_k,\, b_k e_k),\\
+\lambda_k &= l_k\!\left(1 + \alpha\,\frac{d_k - r_k}{d_k}\right),\\
+P &= P_{\mathrm{static}} + \beta \textstyle\sum_k b_k,
+\end{align}
+with $\alpha = 2$, $P_{\mathrm{static}} = 200$\,W and $\beta = 0.02$\,W/Mbps. User $k$
+violates its service level agreement (SLA) if $\lambda_k$ exceeds its slice latency target
+or $r_k/d_k$ falls below its slice minimum-rate fraction.
+
+\emph{Measured versus modelled.} The quantities $d_k$, $l_k$, $s_k$ and $\sigma_k$ come
+from the dataset. The capacity $C$, the SNR mapping, $\alpha$, the power model and the SLA
+targets are modelling choices defined in this work. There is no packet-level queueing,
+mobility, coding or inter-cell interference.
+
+\subsection{Multi-objective optimisation}
+The scheduler maximises a normalised composite utility
+\begin{align}
+\max_{b \in \mathbb{R}_+^K}\ U =\ & w_1 \tfrac{\sum_k r_k}{\sum_k d_k}
+   + w_2 (1-V) + w_3 J + w_4 \hat{\eta} \nonumber \\
+ & - w_5 \hat{\lambda} - w_6 W
+\label{eq:obj}\\
+\text{s.t.}\quad & \textstyle\sum_k b_k \le C, \qquad b_k \ge 0,\nonumber\\
+ & \textstyle\sum_{k \in \sigma} b_k \le \rho\, w_\sigma C \quad \forall \sigma,\nonumber
+\end{align}
+where $V$ is the fraction of users violating their SLA, $J$ is the Jain fairness index over
+satisfaction ratios $r_k/d_k$~\cite{jain1984fairness}, $\hat{\eta}$ is energy efficiency
+$\sum_k r_k / P$ normalised by $C/(P_{\mathrm{static}}+\beta C)$, $\hat{\lambda}$ is mean
+latency relative to slice budgets, $W$ is capacity left unused while demand is unmet,
+$w_\sigma$ are per-slice shares and $\rho = 1.5$ is an overbooking ceiling. The weights are
+$(w_1,\dots,w_6) = (0.35, 0.25, 0.15, 0.10, 0.10, 0.05)$.
+
+\subsection{Markov decision process}
+The scheduling problem is cast as an MDP $(\mathcal{S},\mathcal{A},P,R,\gamma)$ in the sense
+of~\cite{sutton2018rl}. The state $S_t$ is a 15-dimensional vector holding, per slice, the
+demand share, mean spectral efficiency, user share and previous unmet fraction, plus global
+load, previous utilisation and previous fairness. The action $A_t$ selects slice capacity
+shares $w$ on a 3-simplex together with an intra-slice discipline. The reward is
+$R_t = U(S_t, A_t)$ from~\eqref{eq:obj}. Transitions $P(S_{t+1}\mid S_t, A_t)$ are induced
+by advancing the trace and by the feedback terms, and the objective is
+$\max_\pi \mathbb{E}_\pi\!\left[\sum_t \gamma^t R_t\right]$ with $\gamma = 0.95$.
+
+\section{Proposed Framework and Contributions}
+\label{sec:contrib}
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures/fig1_flow.png}
+\caption{Closed-loop AI-native slice scheduling as implemented. Measured trace rows drive a
+capacity-constrained scheduler; measured metrics feed back into the next observation. The
+highlighted branch is the achievability bound this paper contributes, computed on the same
+slot and used to score every policy.}
+\label{fig:flow}\end{figure*}
+
+\textbf{C1: a per-step achievability bound.} \emph{New:} an upper bound on what any policy
+in a given action space could obtain, computed per decision epoch. \emph{Needed:} because
+reported gains are otherwise relative to an author-chosen baseline (gap G1).
+\emph{Implemented:} exhaustively over all 112 discrete actions; for continuous allocation,
+exactly for the throughput term and by a documented best-found search for the composite.
+\emph{Evaluated:} every policy is reported as a distance from the bound.
+\emph{Addresses:} the absence of an achievability reference in prior slice-scheduling work.
+
+\textbf{C2: a measured verdict on DRL in this setting.} \emph{New:} a like-for-like
+comparison of Double DQN and PPO against strong heuristics \emph{and} the bound.
+\emph{Needed:} gap G3. \emph{Implemented:} three training seeds per configuration, five
+fixed evaluation seeds. \emph{Evaluated:} Table~\ref{tab:discrete}. \emph{Addresses:}
+the under-reporting of conditions in which learning does not help.
+
+\textbf{C3: an adversarial test of the negative result.} \emph{New:} removal of the
+action-space restriction entirely, with a multi-start derivative-free search used to attack
+our own conclusion. \emph{Needed:} because a null result can be produced by a weak search.
+\emph{Implemented:} Powell and Nelder--Mead from the discrete optimum and from random
+basins. \emph{Evaluated:} Table~\ref{tab:verify}. \emph{Addresses:} the objection that
+coarse discretisation, not problem structure, removed the headroom.
+
+\textbf{C4: a corrected forecasting protocol.} \emph{New:} a rotating blocked split with a
+purge guard, designed against the measured regime structure of the trace. \emph{Needed:}
+gap G2. \emph{Implemented:} \texttt{scripts/prepare\_data.py}. \emph{Evaluated:}
+Table~\ref{tab:forecast}. \emph{Addresses:} the uncritical inheritance of chronological
+splits on short traces.
+
+\textbf{C5: load-resolved headroom.} \emph{New:} the achievability gap reported as a
+function of offered load. \emph{Needed:} to say where learned control remains justified
+rather than dismissing it. \emph{Implemented:} paired per-slot sweep over five load
+factors. \emph{Evaluated:} Section~\ref{sec:res-load}. \emph{Addresses:} the absence of
+regime-resolved guidance in the literature.
+
+\section{System Architecture}
+Fig.~\ref{fig:flow} shows the implemented architecture. We describe each layer and note
+where the canonical AI-native stack is \emph{not} realised.
+
+\emph{Device/user layer.} $K$ users per epoch, instantiated from measured trace rows; no
+mobility model.
+
+\emph{Radio access.} A single cell of capacity $C$ with the SNR-to-efficiency mapping
+above. A multi-cell RAN with inter-cell interference is \NI.
+
+\emph{Network slicing layer.} Three slices derived from per-application-type statistics,
+with per-slice latency and minimum-rate targets and bounded inter-slice overbooking.
+
+\emph{Edge and cloud layers.} \NI\ --- the model is single-tier. ``Edge'' appears in the
+implementation only as a logical per-slice grouping with no independent capacity.
+
+\emph{Telemetry and monitoring.} Per-epoch throughput, mean and P95 latency, SLA violation
+rate, energy, fairness, utilisation and unmet demand, recorded per step.
+
+\emph{AI intelligence layer.} A Transformer demand predictor and the allocation
+controllers (heuristic, DQN, PPO, and the oracle used only for evaluation).
+
+\emph{Resource prediction.} A 3-layer, 8-head Transformer encoder~\cite{vaswani2017attention}
+over a 12-step window with sinusoidal positional encoding.
+
+\emph{Resource allocation and orchestration.} Slice shares and an intra-slice discipline,
+subject to the constraints in~\eqref{eq:obj}.
+
+\emph{Feedback and continuous learning.} Utilisation, fairness and per-slice unmet demand
+are written into the next observation, closing the loop. Online continual learning in
+deployment is \NI.
+
+\section{Methodology}
+\label{sec:method}
+\subsection{Action spaces}
+\emph{Discrete (112 actions).} Slice shares on a 3-simplex grid of granularity $1/6$ (28
+vectors) combined with one of four intra-slice disciplines: proportional-to-need, max-C/I,
+coverage-first and smallest-need-first. A slice may borrow unused capacity up to
+$\rho=1.5$ times its own share. This bound matters: with unbounded spillover all 28 weight
+vectors produced identical utility, i.e.\ the decision had no effect at all.
+
+\emph{Continuous (unrestricted).} The scheduler selects $b \in \mathbb{R}_+^K$ directly.
+The discrete space is a strict subset.
+
+\subsection{Achievability bounds}
+For the discrete space the bound is exhaustive. For the continuous space, maximising
+throughput alone is a fractional knapsack with value density $e_k$, so filling users in
+decreasing $e_k$ to saturation $d_k/e_k$ is \emph{provably} optimal. The composite
+objective contains an SLA indicator and a ratio-of-quadratics fairness term and is
+therefore neither concave nor smooth; we report a \emph{best-found} value from a candidate
+set that includes the allocation produced by every one of the 112 discrete actions, refined
+by multi-start local search. Including the discrete actions makes the continuous bound a
+true superset, so measured headroom is non-negative by construction. Both bounds use
+privileged information and are not deployable.
+
+\subsection{Learned controllers}
+The discrete controller is a Double DQN~\cite{mnih2015dqn,vanhasselt2016double} with a
+128--128 multilayer perceptron, replay of $10^5$ transitions, batch 256, Adam at
+$10^{-3}$~\cite{kingma2015adam} and $\epsilon$-greedy exploration annealed to $0.02$. PPO
+uses a clipped surrogate with GAE~\cite{schulman2017ppo,schulman2015gae}.
+
+For continuous allocation we use a permutation-equivariant policy: a shared MLP scores each
+user from its own features, the scores parameterise a Dirichlet distribution over the $K$
+users, and a sample is the capacity share vector. The sum-capacity constraint is therefore
+satisfied by construction rather than by clipping, and one network serves any $K$. This
+borrows the equivariance property that motivates GNN-based resource
+allocation~\cite{eisen2020gnn,shen2023gnn} without introducing a graph, since our
+single-cell formulation has no edge structure to exploit.
+
+\subsection{Forecasting protocol}
+The trace spans one day whose per-decile mean demand ranges from 223 to 11{,}046\,Mbps, so a
+chronological 70/15/15 split assigns systematically different distributions to the three
+partitions. We instead assign contiguous 60-row blocks on a rotating 10-block cycle
+(7 train / 2 validation / 1 test), advancing the slot layout by seven blocks each cycle so
+the validation and test positions sweep all phases; a fixed cycle aliases against the
+$\approx$1576-row regime length. One window length is purged at each block start and
+windows are built strictly inside a block.
+
+We state the scope honestly: demand autocorrelation is \AutoLagOne{} at lag 1 and
+\AutoLagLong{} at lag 120, so no purge width decorrelates neighbouring blocks. The protocol
+measures one-step-ahead \emph{nowcasting}, consistent with the conditions under which
+blocked validation is recommended~\cite{bergmeir2018cv}.
+
+\section{Experimental Setup}
+\subsection{Dataset}
+\begin{table}[t]\centering
+\caption{Dataset. The application-type legend is not published with the dataset, so slice
+membership is derived from each type's own measured statistics rather than assumed.}
+\label{tab:dataset}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lp{5.4cm}}
+\toprule
+Property & Value \\
+\midrule
+Source & Zenodo, DOI 10.5281/zenodo.21625252~\cite{zenodo5gslicing} \\
+Records & 15{,}760; 0 missing values \\
+Span & 2025-01-01 00:00 to 21:53 (one day), 5\,s median spacing \\
+Features used & timestamp, user id, application type, signal strength, latency, required bandwidth \\
+Derived & 3 slice classes from 11 application types \\
+Split & rotating blocked, 7/2/1 per 10 blocks of 60 rows, 12-row purge \\
+Leakage control & windows never span a block boundary; scaler fitted on training blocks only \\
+Synthetic data & a synthetic extension ships with the download and is \emph{not} used; the loader refuses it unless explicitly enabled \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Implementation and environment}
+Python 3.12; PyTorch 2.11.0+cu128; NumPy, pandas, scikit-learn, SciPy. The simulator is
+custom Python/NumPy --- ns-3, OMNeT++, OpenAirInterface and MATLAB are \emph{not} used.
+Hardware: an NVIDIA B200 GPU partition (MIG 1g.45gb, CUDA 12.8) on a 224-core host.
+Evaluation averages five fixed evaluation seeds; learned policies additionally average
+three training seeds and report standard deviations. Every run records its configuration,
+seed, metrics, checkpoint and commit to a registry.
+
+\subsection{Baselines}
+All baselines below are implemented and executed, not cited: random allocation,
+round-robin, demand-proportional, channel-aware greedy, each intra-slice discipline paired
+with demand-proportional weights, an exhaustive grid search over all fixed actions
+(a traditional-optimisation baseline), Double DQN, PPO, and the oracles. Metaheuristics
+such as genetic algorithms or particle-swarm optimisation were deliberately omitted: the
+discrete space is small enough for exhaustive search to return the exact optimum, which a
+metaheuristic could only approximate.
+
+\section{Results and Analysis}
+\subsection{The evaluation protocol changes the conclusion}
+\label{sec:res-forecast}
+\input{tables/tab_forecast}
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/fig2_forecast.png}
+\caption{Forecasting under the two protocols. Under the chronological split the Transformer
+scores negative $R^2$ on both held-out splits and loses to naive persistence; the rotating
+blocked split reverses the ranking. The model is identical in both panels.}
+\label{fig:forecast}\end{figure}
+Under the chronological split the Transformer attains $R^2 = \RsqValOrig$ on validation and
+$\RsqTestOrig$ on test: worse than predicting the training mean, and worse than naive
+persistence ($\RsqValPersOrig$, $\RsqTestPersOrig$). Validation target variance is
+$0.12\times$ that of training. Under the blocked protocol the same architecture and
+hyperparameters reach $\RsqVal$ and $\RsqTest$ and beat persistence by roughly 22\% mean
+absolute error. The model did not change; the measurement did.
+
+\subsection{A simple heuristic is near-optimal}
+\input{tables/tab_discrete}
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/fig3_policies.png}
+\caption{Policies against the per-step oracle. Learned policies sit below the best
+hand-designed heuristics, although DQN improves on round-robin by \DRLvsRR\%.}
+\label{fig:policies}\end{figure}
+The per-step oracle attains \DiscOracle{} and the best deployable heuristic
+(\BestHeurName) \BestHeur, a gap of \DiscGap\%. Round-robin attains \RoundRobin. The trained
+agents attain \DQN$\pm$\DQNStd{} (DQN) and \PPO$\pm$\PPOStd{} (PPO), i.e.\ \DRLvsHeur\%
+relative to the best heuristic. The methodological point is the contrast between two true
+statements about the same DQN: it improves on round-robin by \DRLvsRR\%, and it fails to
+match a demand- and channel-aware heuristic. Only the bound makes the second available.
+
+\subsection{Discretisation does not explain the result}
+\input{tables/tab_headroom}
+\input{tables/tab_verify}
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/fig4_headroom.png}
+\caption{Adversarial search over unrestricted per-user allocation. Left: the distribution of
+gains over the best discrete action concentrates at zero (log scale). Right: the gains that
+exist correlate with offered load.}
+\label{fig:headroom}\end{figure}
+On \Slots{} identical slots the unrestricted optimum exceeds the discrete oracle by
+\HeadMean\% on average (median \HeadMedian\%). Attacking this with Powell and Nelder--Mead
+from the discrete optimum and from random basins --- \VerRestarts{} searches per slot,
+\VerEvals{} objective evaluations in total --- yields strictly better allocations on
+\VerImproved{} of \VerSlots{} slots (\VerSlotsPct\%), with a maximum gain of \VerGainMax\%
+and a mean of \VerGainMean\%. We note that a smaller pilot of 25 slots returned no
+improvement at all: null results of this kind are sample-size sensitive, and we report the
+larger measurement.
+
+The magnitude is what matters. Unrestricted allocation is worth \VerGainMean\% on average,
+while the learned policies trail the best heuristic by \DRLShortfall\%. The structural
+reason is that the objective is dominated by throughput and its SLA term is an indicator
+rewarding \emph{full} rather than partial service; both push the optimum towards
+allocations that fill users in a priority order until capacity is exhausted, which is
+exactly what the four intra-slice disciplines generate.
+
+
+\subsection{Headroom grows with load}
+\label{sec:res-load}
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/fig5_loads.png}
+\caption{Both the gap to the continuous bound and the headroom concealed by discretisation
+grow with offered load, measured on paired slots.}
+\label{fig:loads}\end{figure}
+\input{tables/tab_loads}
+The gap from the best simple continuous heuristic to the continuous bound grows from
+\LoadGapLow\% at half load to \LoadGapHigh\% at \LoadHigh$\times$, and the headroom
+concealed by discretisation follows the same pattern. Per-slot gains from the adversarial
+search correlate with offered load at $r=\VerLoadCorr$. Congestion is therefore the regime
+in which a learned controller has something to win, and it is where we direct future work.
+
+\subsection{Scalability and computational cost}
+\label{sec:hw}
+\input{tables/tab_scalability}
+Decision latency grows sub-linearly, from \ScalLow\,ms at 10 users to \ScalHigh\,ms at
+\ScalUsersHigh{} users; SLA violations rise because per-slot demand heterogeneity grows
+with the user count. We also report a negative hardware result: DQN training took
+\GPUTrain\,s on the NVIDIA B200 partition against \CPUTrain\,s on CPU, and single-decision
+inference \GPUInf\,ms against \CPUInf\,ms. The networks are small and the simulator is
+CPU-bound, so the workload is deliberately not moved to the GPU.
+
+\section{Ablation Study}
+\label{sec:abl}
+\input{tables/tab_ablation}
+Channel awareness contributes most: removing the SNR model costs 13.6\% of utility. Bounded
+overbooking is worth almost nothing to the final heuristic, yet it is indispensable for a
+different reason --- without it the action space is degenerate. A reward-design result is
+reported because it is negative: an agent trained on the original unnormalised reward
+scores \RewOrig{} on the composite metrics against \RewMulti{} for one trained on the
+normalised multi-objective reward.
+
+\section{Comparative Analysis}
+Table~\ref{tab:lit} positions this work against the literature. We do not rank the listed
+papers and we do not claim superiority over them: their results were obtained on different
+traces, topologies and objectives, and are not commensurable with ours. The column that
+matters for this paper is the last one.
+
+\begin{table}[t]\centering
+\caption{Positioning against the cited literature. \emph{Reported} results in these works
+were obtained under their own settings and are not directly comparable with ours; the
+purpose of the table is to locate the methodological gap, not to rank.}
+\label{tab:lit}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Work & Year & Focus & Achievability bound reported? \\
+\midrule
+Saad \emph{et al.}~\cite{saad2020vision} & 2020 & 6G vision and open problems & n/a (position paper) \\
+Hurtado S. \emph{et al.}~\cite{hurtado2022drl} & 2022 & DRL for slicing (survey) & not reported in surveyed work \\
+Eisen \& Ribeiro~\cite{eisen2020gnn} & 2020 & GNN resource allocation & no \\
+Wang \emph{et al.}~\cite{wang2022decentralized} & 2022 & Decentralised GNN allocation & no \\
+Shen \emph{et al.}~\cite{shen2023gnn} & 2023 & GNN for wireless (theory) & no \\
+Brik \emph{et al.}~\cite{brik2024xai} & 2024 & XAI for 6G O-RAN & no \\
+Henderson \emph{et al.}~\cite{henderson2018matters} & 2018 & Deep-RL evaluation rigour & variance, not achievability \\
+\textbf{This work} & 2026 & Oracle-bounded slice scheduling & \textbf{yes, per decision epoch} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Security, Trustworthiness and Sustainability}
+This section is analytical. No security or privacy experiment was performed, and no claim
+here is supported by measurement in this paper.
+
+\emph{Explainability.} The controller's decision is a three-element weight vector and a
+named discipline, which is directly inspectable --- a property of the action
+parameterisation, not of an applied XAI method. Post-hoc attribution for O-RAN control, as
+surveyed in~\cite{brik2024xai}, is \NI.
+
+\emph{Robustness and drift.} The generalisation sweep (Section~\ref{sec:res-load}) probes
+traffic and capacity shifts. Adversarial robustness, model poisoning and data poisoning are
+\NI\ and constitute a genuine risk for closed-loop control, since an attacker able to
+perturb reported demand could steer allocation.
+
+\emph{Privacy and federated learning.} A FedAvg utility~\cite{mcmahan2017fedavg} exists in
+the codebase but no federated training was performed; no privacy claim is made.
+
+\emph{Human oversight.} Our results argue for keeping a non-learned scheduler in the loop:
+in this instance a transparent heuristic is within \DiscGap\% of optimal, so the
+accountability cost of an opaque controller buys little.
+
+\emph{Sustainability.} Energy enters the objective directly through $P = P_{\mathrm{static}}
++ \beta\sum_k b_k$ and energy efficiency $\eta = \sum_k r_k / P$ is reported throughout. A
+green-AI observation follows from our hardware measurement: for this workload GPU execution
+consumed additional energy for no speed-up, so CPU execution is the lower-carbon choice.
+Carbon-aware orchestration against a grid-intensity signal is \NI.
+
+\section{Discussion}
+Our results do not show that DRL is unsuitable for slice scheduling. They show that
+\emph{this} instance is easy, and they explain why. Demand is strongly autocorrelated, so a
+reactive scheduler that observes current demand requires no prediction, and
+proportional-to-need allocation with a channel-aware discipline is close to the constrained
+optimum. Learning has room when that condition fails: under congestion, where the load
+sweep locates the residual gap, and when capacity must be committed before demand is
+observed.
+
+A design lesson follows about action spaces. Enlarging one helps only if the optimum lies
+outside the smaller space. Here the objective places the optimum on corner-type allocations
+that a handful of disciplines already generate, so moving from 112 actions to
+$\mathbb{R}_+^K$ buys almost nothing --- worth checking before adopting a continuous
+controller.
+
+The wider implication concerns reporting. Improvements of 10--40\% over traditional
+baselines~\cite{hurtado2022drl} are compatible with our own \DRLvsRR\% for DQN over
+round-robin; the discrepancy lies entirely in the reference point. We therefore suggest
+that work proposing learned resource allocation report an achievability bound alongside its
+baseline comparison --- by exhaustive search where the action space permits, by a documented
+best-found search otherwise. This complements the reporting guidance
+of~\cite{henderson2018matters}: seeds and variance establish that a gain is real, a bound
+establishes that it is worth having.
+
+\section{Limitations}
+\emph{Single trace.} One day, one cell, 15{,}760 records, with autocorrelation
+\AutoLagLong{} at lag 120; cross-regime generalisation cannot be assessed and the
+forecasting result is nowcasting.
+\emph{Derived slices.} The application-type legend is unpublished, so slices come from
+per-type statistics.
+\emph{Best-found bound.} The continuous composite optimum is a search result, so the
+reported headroom is a lower estimate; the adversarial verification mitigates but does not
+eliminate this.
+\emph{Modelled physics.} Capacity, power, latency inflation and SLA targets are defined,
+not measured; there is no queueing, mobility, coding or interference, and no multi-cell
+model. The simulation-to-reality gap is therefore substantial and untested.
+\emph{Limited tuning.} Negative learning results always admit the objection that more
+tuning would help; we report convergence over three seeds and note that the residual gap to
+the oracle is smaller than the seed spread of the heuristics.
+\emph{Scope.} The technologies marked \NI\ in Table~\ref{tab:scope} are not evaluated.
+
+\section{Future Research Directions}
+Four directions follow from the limitations, ordered by how directly the present
+measurements motivate them. First, a controller trained specifically in the congested
+regime, where the gap reaches \LoadGapHigh\%. Second, a convex-relaxation bound to replace
+the best-found search, converting the headroom estimate into a certified one. Third,
+end-to-end coupling of the demand forecaster into proactive allocation, testing whether
+prediction recovers the loss from committing capacity early. Fourth, a multi-cell extension
+with inter-cell interference, which enlarges the decision space in a way the single-cell
+result suggests may finally exceed what a per-cell heuristic can express, and which admits
+multi-agent formulations. Beyond these, digital-twin-driven
+optimisation~\cite{lin2023dtn,alkhateeb2023dt}, foundation-model
+controllers~\cite{zhou2024llmtelecom}, semantic communication~\cite{xie2021semantic} and
+RIS-assisted operation are adjacent directions that this work neither implements nor
+evaluates, and each would require its own validation before any performance claim.
+
+\section{Conclusion}
+We evaluated AI-native 6G slice scheduling against per-step achievability bounds on a real
+5G trace. A demand- and channel-aware heuristic reaches within \DiscGap\% of the achievable
+optimum; Double DQN and PPO do not surpass it, even though the same DQN improves on
+round-robin by \DRLvsRR\%. Removing the action-space restriction changes the bound by
+\HeadMean\% over \Slots{} identical slots, and an adversarial search of \VerEvals{}
+objective evaluations improves on the best discrete action by only \VerGainMean\% on
+average, so the result is not an artefact of discretisation. We additionally showed that
+the conventional chronological split is invalid on single-day regime-heterogeneous traces,
+turning an apparently successful forecaster into one that loses to persistence.
+Achievability bounds are inexpensive to compute and, we argue, should accompany claimed
+learning gains.
+
+\section*{Reproducibility}
+The dataset is public~\cite{zenodo5gslicing}. All experiments are seeded; every run records
+its configuration, seed, metrics, checkpoint and commit; the \Slots-slot headroom
+measurement is released per slot; and every table and figure in this paper is generated
+directly from the result files.
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

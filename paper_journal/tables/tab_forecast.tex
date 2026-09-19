@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\caption{Demand forecasting under the original chronological split and the rotating blocked split. Under the original protocol the model is beaten by naive persistence on both held-out splits.}
+\label{tab:forecast}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Protocol & Split & Model & MAE (Mbps) & $R^2$ \\
+\midrule
+Chronological (original) & val & transformer & 1201.410 & -0.245 \\
+Chronological (original) & val & persistence & 701.682 & 0.369 \\
+Chronological (original) & test & transformer & 1403.227 & -1.376 \\
+Chronological (original) & test & persistence & 38.078 & 0.994 \\
+Blocked (this work) & val & transformer & 467.378 & 0.953 \\
+Blocked (this work) & val & persistence & 602.205 & 0.908 \\
+Blocked (this work) & test & transformer & 478.155 & 0.938 \\
+Blocked (this work) & test & persistence & 621.156 & 0.879 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

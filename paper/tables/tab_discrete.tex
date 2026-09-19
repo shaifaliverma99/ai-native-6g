@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Discrete action space (28 slice-weight vectors $\times$ 4 intra-slice disciplines). Mean over five evaluation seeds. The oracle is a per-step upper bound and is not deployable. Oracle evaluates the true outcome of every action before committing.}
+\label{tab:discrete}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Policy & Reward & Thr.\,(Mbps) & Lat.\,(ms) & SLA viol. & Fairness & Util. \\
+\midrule
+Oracle(upper bound) & 0.6347 & 26405.3920 & 48.1404 & 0.3833 & 0.8961 & 0.5928 \\
+DemandProp+SmallestFirst & 0.6296 & 26238.9376 & 48.1886 & 0.3654 & 0.8389 & 0.5927 \\
+DemandProp+MaxCI & 0.6270 & 26488.4232 & 48.3467 & 0.3750 & 0.8301 & 0.5927 \\
+DQN & 0.6135 & 24549.1688 & 49.0887 & 0.4196 & 0.8800 & 0.5658 \\
+DemandProportional & 0.5805 & 22567.0595 & 49.0939 & 0.5630 & 0.9972 & 0.5927 \\
+ChannelAwareGreedy & 0.5804 & 22565.5473 & 49.0794 & 0.5633 & 0.9972 & 0.5927 \\
+PPO & 0.5546 & 24235.0962 & 55.3043 & 0.4805 & 0.8302 & 0.5309 \\
+StaticOpt(grid) & 0.5463 & 24452.8514 & 55.9281 & 0.5199 & 0.8085 & 0.5230 \\
+DemandProp+Coverage & 0.5327 & 18706.9038 & 50.0728 & 0.4824 & 0.7672 & 0.5927 \\
+RoundRobin & 0.4695 & 13643.4198 & 62.5171 & 0.6854 & 0.9987 & 0.3499 \\
+Random & 0.3307 & 11988.5768 & 70.3499 & 0.6970 & 0.5948 & 0.2963 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
