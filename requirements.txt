@@ -3,24 +3,36 @@
 #
 # torch is pinned to the CPU build of the SAME version that produced the committed
 # checkpoints (the experiments ran on 2.11.0+cu128). The CPU wheel is ~200 MB instead
-# of the ~900 MB CUDA wheel from PyPI, which is what makes this fit a free tier.
-# Nothing in the project requires a GPU: every train/eval entry point defaults to
-# device='cpu' and CUDA appears only in guarded hardware telemetry.
+# of the ~900 MB CUDA wheel from PyPI, and it pulls in zero nvidia-* packages.
+# Nothing here requires a GPU: every train/eval entry point defaults to device='cpu'
+# and CUDA appears only in guarded hardware telemetry.
 --extra-index-url https://download.pytorch.org/whl/cpu
 
 torch==2.11.0+cpu
 
-numpy>=1.26,<3
-pandas>=2.1
-scikit-learn>=1.4
-scipy>=1.11
-joblib>=1.3
-pyyaml>=6.0
-requests>=2.31
+# Upper bounds are deliberate, not cargo-culted. Without them a fresh install
+# resolves pandas 3.x and numpy 2.5.x, neither of which this project has ever been
+# run against, so a deployment would differ from the environment that produced the
+# committed results. The caps hold each dependency to the tested major version.
+# Held to the 2.2 line rather than <3. scikit-learn is hard-pinned to 1.4.2 below,
+# which predates NumPy 2 and ships wheels built against the NumPy 1 C-ABI; 1.4.2 with
+# 2.2.6 is the combination this project's results were produced under and is verified
+# working, whereas 1.4.2 with NumPy 2.5 is not a pairing anyone has tested.
+numpy>=1.26,<2.3         # tested: 2.2.6
+pandas>=2.1,<3           # tested: 2.2.2   (pandas 3.0 is a breaking major)
+# Exact pin, not a range. data/processed/preprocess.joblib embeds a StandardScaler
+# pickled by scikit-learn 1.4.2. Inference never uses that scaler (predictor.py reads
+# only cols/target_scale/target_mean), but joblib.load still has to unpickle it, and
+# unpickling an estimator across five minor versions is where it would break.
+scikit-learn==1.4.2
+scipy>=1.11,<2           # tested: 1.14.1
+joblib>=1.3,<2           # tested: 1.4.2
+pyyaml>=6.0,<7           # tested: 6.0.2
+requests>=2.31,<3        # tested: 2.32.3
 
-streamlit>=1.30
-plotly>=5.18
-psutil>=5.9
-tabulate>=0.9
+streamlit>=1.30,<2       # tested: 1.64.0
+plotly>=5.18,<8          # tested: 7.0.0
+psutil>=5.9,<7           # tested: 6.1.0
+tabulate>=0.9,<1         # tested: 0.10.0
 
-matplotlib>=3.8
+matplotlib>=3.8,<4       # tested: 3.11.1
