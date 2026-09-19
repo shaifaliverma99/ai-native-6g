@@ -1,0 +1,26 @@
+# Deployment requirements — the file Streamlit Community Cloud, Hugging Face Spaces
+# and the Dockerfile all install from.
+#
+# torch is pinned to the CPU build of the SAME version that produced the committed
+# checkpoints (the experiments ran on 2.11.0+cu128). The CPU wheel is ~200 MB instead
+# of the ~900 MB CUDA wheel from PyPI, which is what makes this fit a free tier.
+# Nothing in the project requires a GPU: every train/eval entry point defaults to
+# device='cpu' and CUDA appears only in guarded hardware telemetry.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+torch==2.11.0+cpu
+
+numpy>=1.26,<3
+pandas>=2.1
+scikit-learn>=1.4
+scipy>=1.11
+joblib>=1.3
+pyyaml>=6.0
+requests>=2.31
+
+streamlit>=1.30
+plotly>=5.18
+psutil>=5.9
+tabulate>=0.9
+
+matplotlib>=3.8

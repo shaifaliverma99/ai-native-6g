@@ -1,9 +1,26 @@
 .venv/
 __pycache__/
 *.pyc
-data/raw/*
-data/processed/*
-models/*
-results/*.png
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Build by-products of the LaTeX papers (the committed .pdf/.docx are the artefacts)
+paper/build.log
+paper_journal/build.log
+paper/main.bbl
+paper_journal/main.bbl
+*.aux
+*.out
+*.blg
+*.synctex.gz
+
+# Run logs are machine-specific; the .csv result tables are committed
+results/*.log
+results/raw/
+
+# data/ and models/ are deliberately NOT ignored.
+# The dataset is Zenodo 10.5281/zenodo.21625252 under CC-BY-4.0 (see DATA_SOURCES.md)
+# and the checkpoints are 6.5 MB, so a clone is runnable with no extra downloads.
+# Generated figures stay tracked so the papers build from a clean clone.
 !figures/
 !presentation_assets/

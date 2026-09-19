@@ -1,0 +1,26 @@
+# Applies to every way of running the dashboard: local, Docker, Streamlit Community
+# Cloud and Hugging Face Spaces. Host-specific values (port, address) are overridden
+# by the launcher, because PaaS platforms inject their own $PORT.
+[server]
+headless = true
+# XSRF protection stays ON. If you put the app behind a reverse proxy that rewrites
+# the Origin header and logins start failing, set enableXsrfProtection = false there
+# rather than here — it is a real protection, not boilerplate.
+enableXsrfProtection = true
+enableCORS = true
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#00A896"
+backgroundColor = "#0E1117"
+secondaryBackgroundColor = "#1A1F2B"
+textColor = "#E6E9EF"
+
+[client]
+# Show errors in the page instead of a blank screen — this project had a silent-failure
+# bug once already (dashboard/views vs dashboard/pages) and a blank page hides it.
+showErrorDetails = true
