@@ -21,6 +21,7 @@ fnp = rd('forecast_metrics_nopos.csv'); cp = rd('cont_policies.csv')
 loads = rd('cont_loads.csv'); gen = rd('table5_generalization.csv')
 sc = rd('table_scalability.csv'); gpu = rd('gpu_benchmark.csv'); abl = rd('table4_ablation.csv')
 rew = rd('table_reward_ablation.csv')
+sd = rd('table_seeds_stats.csv').set_index('algorithm')
 
 def r2(df, split, model, col='r2', extra=None):
     d = df[(df.split == split) & (df.model == model)]
@@ -50,6 +51,15 @@ M = {
  'GPUcpu': f'{gpu.train_seconds.iloc[0]:.1f}', 'GPUgpu': f'{gpu.train_seconds.iloc[1]:.1f}',
  'GPUname': gpu.gpu_name.iloc[1],
  'LoadGapLo': f'{loads.hidden_headroom_pct.iloc[0]:.2f}', 'LoadGapHi': f'{loads.hidden_headroom_pct.max():.2f}',
+ 'SeedN': f'{int(sd.n_seeds.iloc[0])}',
+ 'SDQN': f'{sd.loc["DQN","mean"]:.4f}', 'SDQNstd': f'{sd.loc["DQN","std"]:.4f}',
+ 'SDQNlo': f'{sd.loc["DQN","ci95_lo"]:.3f}', 'SDQNhi': f'{sd.loc["DQN","ci95_hi"]:.3f}',
+ 'SDQNmax': f'{sd.loc["DQN","max"]:.4f}', 'SDQNabove': f'{int(sd.loc["DQN","seeds_above_heuristic"])}',
+ 'SDQNp': f'{sd.loc["DQN","wilcoxon_p_below_heuristic"]:.4f}', 'SDQNgap': f'{sd.loc["DQN","gap_to_oracle_pct"]:.1f}',
+ 'SPPO': f'{sd.loc["PPO","mean"]:.4f}', 'SPPOstd': f'{sd.loc["PPO","std"]:.4f}',
+ 'SPPOlo': f'{sd.loc["PPO","ci95_lo"]:.3f}', 'SPPOhi': f'{sd.loc["PPO","ci95_hi"]:.3f}',
+ 'SPPOabove': f'{int(sd.loc["PPO","seeds_above_heuristic"])}',
+ 'SPPOp': f'{sd.loc["PPO","wilcoxon_p_below_heuristic"]:.4f}', 'SPPOgap': f'{sd.loc["PPO","gap_to_oracle_pct"]:.1f}',
  'PeakLoad': f'{loads.loc[loads.learnable_gap_pct.idxmax(),"load_factor"]:g}', 'LearnMax': f'{loads.learnable_gap_pct.max():.2f}',
  'RewVone': f'{rew.reward.iloc[0]:.4f}', 'RewVtwo': f'{rew.reward.iloc[1]:.4f}',
  'BlindGap': f'{pct(orc, base[(base.observable=="blind")&(base.method=="DemandProp+SmallestFirst")].reward.iloc[0]):.2f}',
@@ -103,6 +113,14 @@ table('tab_abl', 'Component ablation of the heuristic scheduler.', 'tab:abl', ['
 rows = [[esc(r.condition), f'{r.baseline_reward:.3f}', f'{r.proposed_reward:.3f}', f'{r.oracle_reward:.3f}', f'{r.change_pct:+.1f}', f'{r.gap_to_oracle_pct:.2f}'] for _, r in gen.iterrows()]
 table('tab_gen', 'Heuristic (DemandProp+MaxC/I) versus round-robin and oracle under shifted conditions.', 'tab:gen',
       ['Condition', 'RR', 'Heur.', 'Oracle', 'vs RR \\%', 'Gap \\%'], rows, 'lrrrrr')
+
+# T7: seeds
+rows = [[a, f'{int(sd.loc[a,"n_seeds"])}', f'{sd.loc[a,"mean"]:.4f}', f'{sd.loc[a,"std"]:.4f}',
+         f'[{sd.loc[a,"ci95_lo"]:.3f}, {sd.loc[a,"ci95_hi"]:.3f}]', f'{sd.loc[a,"min"]:.3f}--{sd.loc[a,"max"]:.3f}',
+         f'{int(sd.loc[a,"seeds_above_heuristic"])}/{int(sd.loc[a,"n_seeds"])}', f'{sd.loc[a,"wilcoxon_p_below_heuristic"]:.4f}',
+         f'{sd.loc[a,"gap_to_oracle_pct"]:.1f}'] for a in ('DQN', 'PPO')]
+table('tab_seeds', 'Learned policies over independent training seeds (reactive setting, 5 evaluation seeds each). CI: 95\\% bootstrap interval of the mean. $p$: one-sided Wilcoxon signed-rank test that seed rewards are below the best heuristic.',
+      'tab:seeds', ['Alg.', 'Seeds', 'Mean', 'Std', '95\\% CI', 'Range', 'Above heur.', '$p$', 'Gap\\%'], rows, 'lrrrlrrrr')
 
 # ---------- figures
 fig, ax = plt.subplots(figsize=(3.4, 2.7))
