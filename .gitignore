@@ -28,3 +28,6 @@ results/raw/
 # runtime logs from scripts/serve_public.sh
 logs/
 .public_url
+
+# intermediate files from paper_fresh/make_docx.py
+paper_fresh/docx_build/
