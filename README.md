@@ -63,7 +63,7 @@ with measured effects. The ones that changed results:
 
 | Defect | Original behaviour | Measured effect of the fix |
 |---|---|---|
-| Invalid forecasting split | Chronological cut over one blocky day → val variance 0.12x train; R² negative on both splits, beaten by persistence | val R² **−0.245 → +0.951**, test **−1.376 → +0.938** |
+| Invalid forecasting split | Chronological cut over one blocky day → val variance 0.12x train; R² negative on both splits, beaten by persistence | val R² **−0.245 → +0.952**, test **−1.376 → +0.937** |
 | No capacity constraint | `src/rl_env.py` coupled no users, so allocating ≈demand was optimal by construction | resource management became a real 112-action problem |
 | Degenerate MDP | Unbounded slice spillover made all 28 actions return identical reward 0.6755 | action reward spread **0.0000 → 0.5367** |
 | DQN trained on a 100-row prefix | `reset()` always returned to row 0 while evaluation swept all 15,760 rows | original DQN reward **+20.6%**, latency **−49.5%** |
