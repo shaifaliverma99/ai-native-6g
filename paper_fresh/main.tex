@@ -58,40 +58,33 @@ Table~\ref{tab:survey} lists each source and its role in this study.
 Fig.~\ref{fig:flow} shows the end-to-end study and Fig.~\ref{fig:loop} the decision loop at one epoch. The trace (15{,}760 records, one day, 5\,s median gap, 11 application types) is audited, mapped to three slices from per-application demand/latency statistics, and replayed in a capacity-constrained simulator. Controllers choose, each epoch, a slice-weight vector and an intra-slice discipline. The same state is given to the oracle, which enumerates all actions, and to a continuous solver. The demand forecaster is evaluated separately.
 
 \begin{figure*}[t]\centering
-\resizebox{0.96\textwidth}{!}{%
-\begin{tikzpicture}[node distance=5mm and 7mm]
-\node[real] (trace) {Zenodo 5G trace\\15{,}760 records, 1 day};
-\node[blk,right=of trace] (audit) {Audit + schema\\checks};
-\node[blk,right=of audit] (slice) {Data-driven slice map\\eMBB / URLLC / mMTC};
-\node[blk,right=of slice] (env) {Capacity-constrained\\simulator ($K{=}20$, $C$, overbook 1.5)};
-\node[dec,right=11mm of env] (act) {Action\\112 =\\28$\times$4};
-\node[blk,right=of act] (met) {Metrics: reward, thr.,\\latency, SLA, fairness, energy};
-
-\node[ai,above=9mm of act,xshift=-8mm] (heu) {Heuristics\\(DP, MaxC/I, SF, RR\ldots)};
-\node[ai,left=of heu] (drl) {DQN / PPO\\multiple training seeds};
-\node[bnd,right=of heu] (orc) {Per-step oracle\\(enumerate 112 actions)};
-\node[bnd,right=of orc] (cont) {Unrestricted bound\\$b\in\mathbb{R}_+^K$, $\sum b_k\le C$};
-
-\node[blk,below=9mm of audit] (split) {Rotating blocked split\\(purge guard)};
-\node[ai,right=of split] (fc) {Transformer forecaster\\vs persistence};
-\node[blk,right=of fc] (rf) {Forecast $R^2$,\\MAE};
-\node[blk,below=9mm of met,xshift=-8mm] (gap) {Achievability gap\\= oracle $-$ policy};
-\node[blk,left=of gap] (load) {Load / capacity /\\channel sweeps};
-\node[blk,left=of load] (abl) {Ablations,\\scalability, GPU};
-
-\draw[arr](trace)--(audit); \draw[arr](audit)--(slice); \draw[arr](slice)--(env); \draw[arr](env)--(act); \draw[arr](act)--(met);
-\draw[arr](drl)--(heu.west|-drl.east) ;
-\draw[arr](drl.south)--++(0,-2mm)-|(act.north west);
-\draw[arr](heu.south)--(act.north);
-\draw[arr](orc.south)--(act.north east);
-\draw[arr](cont.south)--++(0,-3mm)-|(act.north east);
-\draw[arr](audit)--(split); \draw[arr](split)--(fc); \draw[arr](fc)--(rf);
-\draw[arr](met)--(gap); \draw[arr](gap)--(load); \draw[arr](load)--(abl);
-\draw[arr,dashed](env.south)--++(0,-6mm)-|(load.north);
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=7mm and 9mm, font=\small, blk/.append style={text width=30mm,minimum height=12mm,font=\small}, real/.append style={text width=30mm,minimum height=12mm,font=\small}, ai/.append style={text width=30mm,minimum height=12mm,font=\small}, bnd/.append style={text width=30mm,minimum height=12mm,font=\small}]
+\node[real](a1){\textbf{1}~Public 5G trace\\(15,760 records, 1 day)};
+\node[blk,right=of a1](a2){\textbf{2}~Audit and\\schema checks};
+\node[blk,right=of a2](a3){\textbf{3}~Slice mapping\\eMBB / URLLC / mMTC};
+\node[blk,right=of a3](a4){\textbf{4}~Rotating blocked\\train/val/test split};
+\node[ai,right=of a4](a5){\textbf{5}~Transformer\\forecaster};
+\node[blk,right=of a5](a6){\textbf{6}~$R^2$, MAE, MAPE\\vs persistence};
+\node[ai,below=34mm of a1](b1){\textbf{7}~Controllers\\heuristic / DQN / PPO};
+\node[bnd,below=4mm of b1](b2){\textbf{8}~Per-step oracle\\(all 112 actions)};
+\node[bnd,below=4mm of b2](b3){\textbf{9}~Unrestricted bound\\$b\in\mathbb{R}_+^K$};
+\node[blk,right=14mm of b2](b4){\textbf{10}~Capacity-constrained\\simulator ($K{=}20$)};
+\node[blk,right=of b4](b5){\textbf{11}~Reward and KPIs\\(throughput, SLA, \dots)};
+\node[blk,right=of b5](b6){\textbf{12}~Achievability gap\\oracle $-$ policy reward};
+\node[blk,right=of b6](b7){\textbf{13}~Seeds, tuning,\\significance tests};
+\begin{scope}[on background layer]
+\node[draw=gray,rounded corners=3pt,fill=gray!7,fit=(a1)(a6),inner sep=4mm,label={[font=\small\bfseries,anchor=south west,inner sep=1mm]north west:A.~Data and demand forecasting}] (laneA){};
+\node[draw=gray,rounded corners=3pt,fill=gray!7,fit=(b1)(b3)(b7),inner sep=4mm,label={[font=\small\bfseries,anchor=south west,inner sep=1mm]north west:B.~Control, oracle comparison and evaluation}] (laneB){};
+\end{scope}
+\foreach \s/\t in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6,b4/b5,b5/b6,b6/b7} \draw[arr](\s)--(\t);
+\draw[arr](a3.south)--++(0,-6mm)-|(b4.north);
+\draw[arr](b1.east)--++(6mm,0)|-(b4.north west);
+\draw[arr](b2.east)--(b4.west);
+\draw[arr](b3.east)--++(6mm,0)|-(b4.south west);
 \end{tikzpicture}}
-\caption{Study flow. Green: real data; orange: learned or rule-based controllers; red: achievability bounds; blue: simulator, metrics and analysis. Controllers and bounds act on the same state; the gap to the oracle is the central quantity.}
-\label{fig:flow}
-\end{figure*}
+\caption{Study flow. Lane~A prepares the data and evaluates the demand forecaster; lane~B runs controllers and the two achievability bounds on the same simulator epochs, computes the gap, and repeats over seeds, hyperparameters and load conditions. Green: real data; orange: learned or rule-based; red: achievability bounds; blue: simulator and analysis.}
+\label{fig:flow}\end{figure*}
 
 
 \begin{figure}[t]\centering
