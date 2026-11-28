@@ -1,0 +1,8 @@
+\begin{table}[t]\centering\caption{Percentage errors of the demand forecaster (\%). WAPE $=\sum|e|/\sum|y|$; sMAPE and median APE use all rows; MAPE is computed only where true demand $\ge$ the stated floor (Mbps; $\ge10$ keeps about 92\% of rows).}\label{tab:mape}\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{llrrrrrr}\toprule
+Split & Model & WAPE & sMAPE & Med. APE & MAPE$_{\ge10}$ & MAPE$_{\ge100}$ & MAPE$_{\ge1}$ \\ \midrule
+val & Transformer & 18.7 & 51.4 & 22.5 & 48.8 & 37.9 & 124.9 \\
+val & Persistence & 24.3 & 42.0 & 25.0 & 52.8 & 39.4 & 71.0 \\
+test & Transformer & 20.7 & 51.6 & 23.6 & 43.2 & 35.6 & 100.6 \\
+test & Persistence & 27.1 & 37.9 & 22.2 & 46.2 & 36.7 & 51.0 \\
+\bottomrule\end{tabular}}\end{table}
