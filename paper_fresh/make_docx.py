@@ -10,15 +10,16 @@ for k in sorted(macros, key=len, reverse=True):
     src = re.sub(r'\\'+k+r'(?![A-Za-z])', lambda m, v=macros[k]: v, src)
 src = src.replace(r'\input{macros}', '')
 
-# --- flowchart -> PNG
-tz = re.search(r'\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}', src, flags=re.S).group(0)
+# --- TikZ diagrams -> PNG (every tikzpicture wrapped in \resizebox)
 style = re.search(r'\\tikzset\{.*?\n\}\n', src, flags=re.S).group(0)
-(D/'flow.tex').write_text('\\documentclass[border=4pt]{standalone}\\usepackage{amssymb,tikz}\n\\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,shapes.geometric}\n'
-                          + style + '\\begin{document}\n' + tz + '\n\\end{document}\n')
-subprocess.run(['pdflatex', '-interaction=nonstopmode', 'flow.tex'], cwd=D, check=True, capture_output=True)
-subprocess.run(['pdftoppm', '-r', '220', '-png', '-singlefile', 'flow.pdf', 'figures/fig_flow'], cwd=D, check=True)
-src = re.sub(r'\\resizebox\{0\.96\\textwidth\}\{!\}\{%\s*\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}\}',
-             r'\\includegraphics[width=\\textwidth]{figures/fig_flow.png}', src, flags=re.S)
+pat = re.compile(r'\\resizebox\{[^}]*\}\{!\}\{%\s*(\\begin\{tikzpicture\}.*?\\end\{tikzpicture\})\}', re.S)
+for n, mt in enumerate(list(pat.finditer(src)), 1):
+    (D/f'flow{n}.tex').write_text('\\documentclass[border=4pt]{standalone}\\usepackage{amssymb,tikz}\n\\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,shapes.geometric,calc}\n'
+                              + style + '\\begin{document}\n' + mt.group(1) + '\n\\end{document}\n')
+    subprocess.run(['pdflatex', '-interaction=nonstopmode', f'flow{n}.tex'], cwd=D, check=True, capture_output=True)
+    subprocess.run(['pdftoppm', '-r', '220', '-png', '-singlefile', f'flow{n}.pdf', f'figures/fig_flow{n}'], cwd=D, check=True)
+cnt = iter(range(1, 99))
+src = pat.sub(lambda mt: '\\includegraphics[width=\\textwidth]{figures/fig_flow%d.png}' % next(cnt), src)
 
 # --- inline tables, unwrap resizebox
 src = re.sub(r'\\input\{([^}]+)\}', lambda m: (P/(m.group(1)+'.tex')).read_text(), src)
