@@ -22,6 +22,8 @@ loads = rd('cont_loads.csv'); gen = rd('table5_generalization.csv')
 sc = rd('table_scalability.csv'); gpu = rd('gpu_benchmark.csv'); abl = rd('table4_ablation.csv')
 rew = rd('table_reward_ablation.csv')
 sd = rd('table_seeds_stats.csv').set_index('algorithm')
+tn = rd('table_tuned_stats.csv').set_index('algorithm')
+tg = rd('table_tuning.csv')
 mp = rd('forecast_mape.csv').set_index(['split', 'model'])
 
 def r2(df, split, model, col='r2', extra=None):
@@ -66,6 +68,14 @@ M = {
  'MapeTone': f'{mp.loc[("test","transformer"),"mape_pct_floor1"]:.1f}', 'MapePone': f'{mp.loc[("test","persistence"),"mape_pct_floor1"]:.1f}',
  'SmapeT': f'{mp.loc[("test","transformer"),"smape_pct"]:.1f}', 'SmapeP': f'{mp.loc[("test","persistence"),"smape_pct"]:.1f}',
  'KeptTen': f'{mp.loc[("test","transformer"),"rows_kept_floor10_pct"]:.0f}',
+ 'NgridD': f'{int((tg.algorithm=="DQN").sum())}', 'NgridP': f'{int((tg.algorithm=="PPO").sum())}',
+ 'TDQN': f'{tn.loc["DQN","tuned_mean"]:.4f}', 'TDQNlo': f'{tn.loc["DQN","tuned_ci_lo"]:.3f}', 'TDQNhi': f'{tn.loc["DQN","tuned_ci_hi"]:.3f}',
+ 'TDQNd': f'{tn.loc["DQN","tuned_minus_default"]:+.4f}', 'TDQNpd': f'{tn.loc["DQN","p_tuned_better_than_default"]:.3f}',
+ 'TDQNp': f'{tn.loc["DQN","p_below_heuristic"]:.4f}', 'TDQNgap': f'{tn.loc["DQN","gap_to_oracle_pct"]:.1f}',
+ 'TPPO': f'{tn.loc["PPO","tuned_mean"]:.4f}', 'TPPOlo': f'{tn.loc["PPO","tuned_ci_lo"]:.3f}', 'TPPOhi': f'{tn.loc["PPO","tuned_ci_hi"]:.3f}',
+ 'TPPOd': f'{tn.loc["PPO","tuned_minus_default"]:+.4f}', 'TPPOpd': f'{tn.loc["PPO","p_tuned_better_than_default"]:.4f}',
+ 'TPPOp': f'{tn.loc["PPO","p_below_heuristic"]:.4f}', 'TPPOgap': f'{tn.loc["PPO","gap_to_oracle_pct"]:.1f}',
+ 'TDQNabove': f'{int(tn.loc["DQN","seeds_above_heuristic"])}', 'TPPOabove': f'{int(tn.loc["PPO","seeds_above_heuristic"])}',
  'PeakLoad': f'{loads.loc[loads.learnable_gap_pct.idxmax(),"load_factor"]:g}', 'LearnMax': f'{loads.learnable_gap_pct.max():.2f}',
  'RewVone': f'{rew.reward.iloc[0]:.4f}', 'RewVtwo': f'{rew.reward.iloc[1]:.4f}',
  'BlindGap': f'{pct(orc, base[(base.observable=="blind")&(base.method=="DemandProp+SmallestFirst")].reward.iloc[0]):.2f}',
@@ -137,6 +147,16 @@ for sp in ('val', 'test'):
                      f'{r.mape_pct_floor10:.1f}', f'{r.mape_pct_floor100:.1f}', f'{r.mape_pct_floor1:.1f}'])
 table('tab_mape', 'Percentage errors of the demand forecaster (\\%). WAPE $=\\sum|e|/\\sum|y|$; sMAPE and median APE use all rows; MAPE is computed only where true demand $\\ge$ the stated floor (Mbps; $\\ge10$ keeps about 92\\% of rows).',
       'tab:mape', ['Split', 'Model', 'WAPE', 'sMAPE', 'Med. APE', 'MAPE$_{\\ge10}$', 'MAPE$_{\\ge100}$', 'MAPE$_{\\ge1}$'], rows, 'llrrrrrr')
+
+# T9: tuned vs default
+rows = []
+for a in ('DQN', 'PPO'):
+    c = ', '.join(f'{k[4:]}={v:g}'.replace('_', '\\_') for k, v in tn.loc[a].items() if k.startswith('cfg_') and v == v)
+    rows.append([a, c, f'{tn.loc[a,"default_mean"]:.4f}', f'{tn.loc[a,"tuned_mean"]:.4f}',
+                 f'[{tn.loc[a,"tuned_ci_lo"]:.3f}, {tn.loc[a,"tuned_ci_hi"]:.3f}]', f'{tn.loc[a,"p_tuned_better_than_default"]:.4f}',
+                 f'{int(tn.loc[a,"seeds_above_heuristic"])}/{int(tn.loc[a,"n_seeds"])}', f'{tn.loc[a,"p_below_heuristic"]:.4f}', f'{tn.loc[a,"gap_to_oracle_pct"]:.1f}'])
+table('tab_tuned', 'Effect of hyperparameter tuning (12 final seeds, reactive setting). Configurations were selected on separate tuning seeds and evaluation seeds. $p_1$: one-sided Wilcoxon, tuned better than default (paired by seed); $p_2$: tuned below the best heuristic.',
+      'tab:tuned', ['Alg.', 'Selected config', 'Default', 'Tuned', '95\\% CI', '$p_1$', 'Above heur.', '$p_2$', 'Gap\\%'], rows, 'llrrlrrrr')
 
 # ---------- figures
 fig, ax = plt.subplots(figsize=(3.4, 2.7))

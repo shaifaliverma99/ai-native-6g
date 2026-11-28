@@ -1,0 +1,6 @@
+\begin{table}[t]\centering\caption{Effect of hyperparameter tuning (12 final seeds, reactive setting). Configurations were selected on separate tuning seeds and evaluation seeds. $p_1$: one-sided Wilcoxon, tuned better than default (paired by seed); $p_2$: tuned below the best heuristic.}\label{tab:tuned}\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{llrrlrrrr}\toprule
+Alg. & Selected config & Default & Tuned & 95\% CI & $p_1$ & Above heur. & $p_2$ & Gap\% \\ \midrule
+DQN & lr=0.001, gamma=0.9, target\_every=200 & 0.6106 & 0.6169 & [0.611, 0.622] & 0.1697 & 0/12 & 0.0002 & 2.8 \\
+PPO & lr=0.001, ent=0.03 & 0.5466 & 0.5940 & [0.584, 0.604] & 0.0002 & 0/12 & 0.0002 & 6.4 \\
+\bottomrule\end{tabular}}\end{table}
