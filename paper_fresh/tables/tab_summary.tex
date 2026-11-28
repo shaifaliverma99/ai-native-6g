@@ -1,0 +1,11 @@
+\begin{table}[t]\centering\caption{Summary of the main result: mean reward, share of the per-step oracle, and difference from the best heuristic (reactive setting).}\label{tab:summary}\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{lrrr}\toprule
+Policy & Reward & \% of oracle & $\Delta$ vs heur. (\%) \\ \midrule
+Oracle (upper bound) & 0.6347 & 100.0 & +0.8 \\
+Best heuristic (DemandProp$+$SmallestFirst) & 0.6296 & 99.2 & +0.0 \\
+DQN, default (12 seeds) & 0.6106 & 96.2 & -3.0 \\
+DQN, tuned (12 seeds) & 0.6169 & 97.2 & -2.0 \\
+PPO, default (12 seeds) & 0.5466 & 86.1 & -13.2 \\
+PPO, tuned (12 seeds) & 0.5940 & 93.6 & -5.7 \\
+Round-robin & 0.4695 & 74.0 & -25.4 \\
+\bottomrule\end{tabular}}\end{table}
