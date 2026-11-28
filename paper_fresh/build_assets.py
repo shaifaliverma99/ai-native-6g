@@ -145,7 +145,7 @@ vals = allr.reward.tolist() + [orc]; errs = allr.reward_std.tolist() + [0]
 o = np.argsort(vals); cols = []
 for i in o:
     n = names[i]; cols.append(GREEN if 'Oracle' in n else ORANGE if n in ('DQN', 'PPO') else BLUE if 'Demand' in n or 'Static' in n else GREY)
-ax.barh([names[i].replace('DemandProp', 'DP') for i in o], [vals[i] for i in o], xerr=[errs[i] for i in o], color=cols, error_kw={'lw': .6})
+ax.barh([names[i].replace('DemandProp+', 'DP+').replace('DemandProportional', 'DemandProp.') for i in o], [vals[i] for i in o], xerr=[errs[i] for i in o], color=cols, error_kw={'lw': .6})
 ax.axvline(orc, color=GREEN, lw=.8, ls='--'); ax.set_xlabel('Reward (higher is better)'); ax.tick_params(axis='y', labelsize=6.5)
 fig.savefig(F/'fig_policies.pdf'); plt.close(fig)
 
