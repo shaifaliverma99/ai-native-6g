@@ -1,0 +1,13 @@
+\begin{table}[t]\centering\caption{Does the 112-action restriction hide improvement? Unrestricted per-user allocation $b\in\mathbb{R}_+^K$.}\label{tab:cont}\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{lll}\toprule
+Measurement & Scope & Result \\ \midrule
+Discrete oracle vs unrestricted bound & 960 slots & 0.312\% mean, 0.000\% median \\
+Adversarial search (Powell + Nelder--Mead) & 120 slots, 1,479,920 evals & better on 23 slots; mean 0.166\%, max 2.98\% \\
+Best-found bound (not deployable) & continuous action space & reward 0.6346 \\
+MaxC/I (exact throughput opt) & continuous action space & reward 0.6262 \\
+DemandProportional & continuous action space & reward 0.5913 \\
+PPO-continuous (mean over train seeds) & continuous action space & reward 0.5825 \\
+Equal & continuous action space & reward 0.5800 \\
+NeedProportional & continuous action space & reward 0.5741 \\
+CappedNeed & continuous action space & reward 0.5741 \\
+\bottomrule\end{tabular}}\end{table}
