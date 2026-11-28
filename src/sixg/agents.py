@@ -50,8 +50,8 @@ class DQNAgent:
     def policy(self):
         return lambda o,env: self.act(o,0.0)
 
-def train_dqn(env,episodes=300,device='cpu',eps0=1.0,eps1=0.05,seed=42,target_every=200,log=None):
-    ag=DQNAgent(env.obs_dim,env.n_actions,device=device,seed=seed)
+def train_dqn(env,episodes=300,device='cpu',eps0=1.0,eps1=0.05,seed=42,target_every=200,log=None,lr=1e-3,gamma=0.95):
+    ag=DQNAgent(env.obs_dim,env.n_actions,device=device,lr=lr,gamma=gamma,seed=seed)
     env.rng=np.random.default_rng(seed)
     hist=[]; gstep=0; t0=time.time()
     decay=(eps1/eps0)**(1/max(1,episodes*0.7))
@@ -96,8 +96,8 @@ class PPOAgent:
         return lambda o,env: self.act(o,greedy=True)[0]
 
 def train_ppo(env,iterations=60,horizon=512,device='cpu',seed=42,clip=0.2,epochs=4,
-              gamma=0.95,lam=0.95,ent=0.01,log=None):
-    ag=PPOAgent(env.obs_dim,env.n_actions,device=device,seed=seed)
+              gamma=0.95,lam=0.95,ent=0.01,log=None,lr=3e-4):
+    ag=PPOAgent(env.obs_dim,env.n_actions,device=device,lr=lr,seed=seed)
     env.rng=np.random.default_rng(seed); o=env.reset()
     hist=[]; t0=time.time()
     for it in range(iterations):
