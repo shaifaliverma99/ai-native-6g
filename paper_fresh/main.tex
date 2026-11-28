@@ -48,7 +48,11 @@ AI-native operation is a central ambition for sixth-generation (6G) networks, an
 
 \textbf{Evaluation validity.} DRL results are sensitive to seeds, implementation details and baselines~\cite{henderson2018matters}, and standard cross-validation of autoregressive predictors needs care with dependence~\cite{bergmeir2018cv}; we follow both concerns in the seed protocol and the blocked forecasting split.
 
+Table~\ref{tab:survey} lists each source and its role in this study.
+
 \textbf{Components used.} DQN with a target network and double-Q targets~\cite{mnih2015dqn,vanhasselt2016double}, PPO with GAE~\cite{schulman2017ppo,schulman2015gae}, max-C/I scheduling and multi-user diversity~\cite{viswanath2002opportunistic}, Jain's fairness index~\cite{jain1984fairness}, a Transformer encoder~\cite{vaswani2017attention}, and the public Zenodo 5G slicing trace~\cite{zenodo5gslicing}. We searched for prior work applying a per-step oracle bound to DRL slicing and did not find any, but this was a limited search and does not establish novelty.
+
+\input{tables/tab_survey}
 
 \section{System Model and Method}
 \subsection{Pipeline}
@@ -123,8 +127,10 @@ All policies are scored on identical evaluation seeds. The reactive setting obse
 
 \section{Results}\label{sec:results}
 \subsection{Policies versus the oracle}
+Table~\ref{tab:summary} gives the headline comparison; Tables~\ref{tab:policies}--\ref{tab:tuned} give the detail.
 Table~\ref{tab:policies} and Fig.~\ref{fig:pol} show that \BestHeurName{} reaches \BestHeur{} versus the oracle's \Oracle{}: a gap of \DiscGap\%. In the blind setting the same heuristic is \BlindGap\% below the oracle. In the main programme (3 training seeds) DQN scores \DQN{} $\pm$ \DQNstd{}, \DQNvsBest\% below the best heuristic, and PPO \PPO{} $\pm$ \PPOstd{}. Table~\ref{tab:seeds} extends this to \SeedN{} seeds: DQN averages \SDQN{} (95\% CI \SDQNlo--\SDQNhi, $\sigma=\SDQNstd$, \SDQNgap\% below the oracle) and PPO \SPPO{} (CI \SPPOlo--\SPPOhi, \SPPOgap\% below). \SDQNabove{} of \SeedN{} DQN seeds exceeds the best heuristic, by a negligible margin (best seed \SDQNmax{} versus \BestHeur{}), and no PPO seed does (\SPPOabove{}); a one-sided Wilcoxon test rejects ``seed rewards are not below the heuristic'' at $p=\SDQNp$ (DQN) and $p=\SPPOp$ (PPO). \textbf{Hyperparameter tuning.} Table~\ref{tab:tuned} shows the effect of the sweep. Tuning raises the DQN mean from \SDQN{} to \TDQN{} (CI \TDQNlo--\TDQNhi), a change of \TDQNd{} that is not significant (paired Wilcoxon $p=\TDQNpd$), and the PPO mean from \SPPO{} to \TPPO{} (CI \TPPOlo--\TPPOhi), a significant gain of \TPPOd{} ($p=\TPPOpd$). Neither tuned learner has a seed above the best heuristic (\TDQNabove{} and \TPPOabove{} of \SeedN{}), and both remain significantly below it ($p=\TDQNp$ and $p=\TPPOp$), leaving gaps to the oracle of \TDQNgap\% and \TPPOgap\%. The selected PPO configuration lies at the edge of the searched grid, so a wider search might improve it further. Against round-robin (\RR), the DQN gains \DQNvsRR\%, which would be misleading without the bound. Fig.~\ref{fig:conv} shows the training curves; they are measured on randomly started training episodes and are not directly comparable with the evaluation rewards in Table~\ref{tab:policies}. Reward standard deviations reflect variation across evaluation episodes for rule-based policies and across training seeds for learners, so they are not directly comparable.
 
+\input{tables/tab_summary}
 \input{tables/tab_policies}
 \input{tables/tab_seeds}
 \input{tables/tab_tuned}

@@ -158,6 +158,15 @@ for a in ('DQN', 'PPO'):
 table('tab_tuned', 'Effect of hyperparameter tuning (12 final seeds, reactive setting). Configurations were selected on separate tuning seeds and evaluation seeds. $p_1$: one-sided Wilcoxon, tuned better than default (paired by seed); $p_2$: tuned below the best heuristic.',
       'tab:tuned', ['Alg.', 'Selected config', 'Default', 'Tuned', '95\\% CI', '$p_1$', 'Above heur.', '$p_2$', 'Gap\\%'], rows, 'llrrlrrrr')
 
+# T10: summary of key results
+bq = float(bre.loc['RoundRobin','reward']); rows = []
+def srow(lab, v): return [lab, f'{v:.4f}', f'{100*v/orc:.1f}', f'{100*(v-best)/best:+.1f}']
+items = [('Oracle (upper bound)', orc), (f'Best heuristic ({best_name.replace("+", "$+$")})', best),
+         ('DQN, default (12 seeds)', sd.loc['DQN','mean']), ('DQN, tuned (12 seeds)', tn.loc['DQN','tuned_mean']),
+         ('PPO, default (12 seeds)', sd.loc['PPO','mean']), ('PPO, tuned (12 seeds)', tn.loc['PPO','tuned_mean']), ('Round-robin', bq)]
+table('tab_summary', 'Summary of the main result: mean reward, share of the per-step oracle, and difference from the best heuristic (reactive setting).',
+      'tab:summary', ['Policy', 'Reward', '\\% of oracle', '$\\Delta$ vs heur. (\\%)'], [srow(a, b) for a, b in items], 'lrrr')
+
 # ---------- figures
 fig, ax = plt.subplots(figsize=(3.4, 2.7))
 names = allr.index.tolist() + ['Oracle(upper bound)']

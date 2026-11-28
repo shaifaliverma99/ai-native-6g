@@ -1,0 +1,19 @@
+\begin{table*}[t]\centering
+\caption{Literature used in this work, what each source contributes, and how it relates to this study. Scope statements are taken from titles and abstracts; full texts of preprints [5]--[7] were not reviewed.}
+\label{tab:survey}\small
+\begin{tabular}{p{0.07\textwidth}p{0.13\textwidth}p{0.34\textwidth}p{0.36\textwidth}}
+\toprule
+Ref. & Type, year & Focus & Relation to this study \\ \midrule
+\cite{hurtado2022drl} & Survey, 2022 & DRL for resource management in network slicing & Base work; the premise that learned control improves on conventional schemes is what we test \\
+\cite{chatzieleftheriou2026ai6g} & Survey, 2026 & AI for 6G: challenges and opportunities & Frames AI-native 6G and open challenges \\
+\cite{elsayed2019aiwireless} & Magazine, 2019 & AI-enabled wireless networks: challenges and open issues & Background on learning-based wireless control \\
+\cite{ameur2026agentic} & Preprint survey, 2026 & LLM-powered agentic AI for 5G/6G management and orchestration & Orchestration context; not peer-reviewed \\
+\cite{liu2020deepslicing} & Preprint, 2020 & DRL-assisted resource allocation for network slicing (DeepSlicing) & Example of DRL slicing reporting near-optimal results; construction of its optimum not verified by us \\
+\cite{kela2024simtopractice} & Preprint, 2024 & Generalizable DRL for cellular schedulers & Example of DRL schedulers compared with heuristic schedulers; details not verified by us \\
+\cite{henderson2018matters} & Conference, 2018 & Sensitivity of DRL results to seeds, implementation and evaluation & Motivates multi-seed training and significance tests \\
+\cite{bergmeir2018cv} & Journal, 2018 & Validity of cross-validation for autoregressive prediction & Motivates the blocked split for the forecaster \\
+\cite{viswanath2002opportunistic} & Journal, 2002 & Opportunistic beamforming, multi-user diversity & Rationale for channel-aware (max-C/I) scheduling \\
+\cite{mnih2015dqn,vanhasselt2016double,schulman2017ppo,schulman2015gae} & Journal, conf., preprints & DQN, double Q-learning, PPO, GAE & Learning algorithms evaluated here \\
+\cite{jain1984fairness,vaswani2017attention,zenodo5gslicing} & Report, conf., dataset & Fairness index; Transformer encoder; public 5G slicing trace & Metric, forecaster architecture and data source \\
+\bottomrule
+\end{tabular}\end{table*}
