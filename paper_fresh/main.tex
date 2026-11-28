@@ -6,11 +6,11 @@
 \input{macros}
 
 \tikzset{
-  blk/.style={draw,rounded corners=2pt,align=center,font=\scriptsize,minimum height=7mm,inner sep=2pt,fill=blue!6},
-  real/.style={blk,fill=green!10},
-  ai/.style={blk,fill=orange!14},
-  bnd/.style={blk,fill=red!8},
-  dec/.style={draw,diamond,aspect=2.2,align=center,font=\scriptsize,inner sep=1pt,fill=yellow!15},
+  blk/.style={draw,rounded corners=2pt,align=center,font=\scriptsize,minimum height=7mm,inner sep=2pt},
+  real/.style={blk,double,double distance=0.6pt},
+  ai/.style={blk,dashed},
+  bnd/.style={blk,line width=1.1pt},
+  dec/.style={draw,diamond,aspect=2.2,align=center,font=\scriptsize,inner sep=1pt},
   arr/.style={-{Latex[length=1.8mm]},thick},
   lab/.style={font=\tiny,midway,fill=white,inner sep=1pt},
 }
@@ -74,8 +74,8 @@ Fig.~\ref{fig:flow} shows the end-to-end study and Fig.~\ref{fig:loop} the decis
 \node[blk,right=of b5](b6){\textbf{12}~Achievability gap\\oracle $-$ policy reward};
 \node[blk,right=of b6](b7){\textbf{13}~Seeds, tuning,\\significance tests};
 \begin{scope}[on background layer]
-\node[draw=gray,rounded corners=3pt,fill=gray!7,fit=(a1)(a6),inner sep=4mm,label={[font=\small\bfseries,anchor=south west,inner sep=1mm]north west:A.~Data and demand forecasting}] (laneA){};
-\node[draw=gray,rounded corners=3pt,fill=gray!7,fit=(b1)(b3)(b7),inner sep=4mm,label={[font=\small\bfseries,anchor=south west,inner sep=1mm]north west:B.~Control, oracle comparison and evaluation}] (laneB){};
+\node[draw=black,dotted,rounded corners=3pt,fit=(a1)(a6),inner sep=4mm,label={[font=\small\bfseries,anchor=south west,inner sep=1mm]north west:A.~Data and demand forecasting}] (laneA){};
+\node[draw=black,dotted,rounded corners=3pt,fit=(b1)(b3)(b7),inner sep=4mm,label={[font=\small\bfseries,anchor=south west,inner sep=1mm]north west:B.~Control, oracle comparison and evaluation}] (laneB){};
 \end{scope}
 \foreach \s/\t in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6,b4/b5,b5/b6,b6/b7} \draw[arr](\s)--(\t);
 \draw[arr](a3.south)--++(0,-6mm)-|(b4.north);
@@ -83,7 +83,7 @@ Fig.~\ref{fig:flow} shows the end-to-end study and Fig.~\ref{fig:loop} the decis
 \draw[arr](b2.east)--(b4.west);
 \draw[arr](b3.east)--++(6mm,0)|-(b4.south west);
 \end{tikzpicture}}
-\caption{Study flow. Lane~A prepares the data and evaluates the demand forecaster; lane~B runs controllers and the two achievability bounds on the same simulator epochs, computes the gap, and repeats over seeds, hyperparameters and load conditions. Green: real data; orange: learned or rule-based; red: achievability bounds; blue: simulator and analysis.}
+\caption{Study flow. Lane~A prepares the data and evaluates the demand forecaster; lane~B runs controllers and the two achievability bounds on the same simulator epochs, computes the gap, and repeats over seeds, hyperparameters and load conditions. Double border: real data; dashed border: learned or rule-based controllers; thick border: achievability bounds; plain border: simulator and analysis.}
 \label{fig:flow}\end{figure*}
 
 
@@ -120,23 +120,17 @@ All policies are scored on identical evaluation seeds. The reactive setting obse
 \section{Results}\label{sec:results}
 \subsection{Policies versus the oracle}
 Table~\ref{tab:summary} gives the headline comparison; Tables~\ref{tab:policies}--\ref{tab:tuned} give the detail.
-Table~\ref{tab:policies} and Fig.~\ref{fig:pol} show that \BestHeurName{} reaches \BestHeur{} versus the oracle's \Oracle{}: a gap of \DiscGap\%. In the blind setting the same heuristic is \BlindGap\% below the oracle. In the main programme (3 training seeds) DQN scores \DQN{} $\pm$ \DQNstd{}, \DQNvsBest\% below the best heuristic, and PPO \PPO{} $\pm$ \PPOstd{}. Table~\ref{tab:seeds} extends this to \SeedN{} seeds: DQN averages \SDQN{} (95\% CI \SDQNlo--\SDQNhi, $\sigma=\SDQNstd$, \SDQNgap\% below the oracle) and PPO \SPPO{} (CI \SPPOlo--\SPPOhi, \SPPOgap\% below). \SDQNabove{} of \SeedN{} DQN seeds exceeds the best heuristic, by a negligible margin (best seed \SDQNmax{} versus \BestHeur{}), and no PPO seed does (\SPPOabove{}); a one-sided Wilcoxon test rejects ``seed rewards are not below the heuristic'' at $p=\SDQNp$ (DQN) and $p=\SPPOp$ (PPO). \textbf{Hyperparameter tuning.} Table~\ref{tab:tuned} shows the effect of the sweep. Tuning raises the DQN mean from \SDQN{} to \TDQN{} (CI \TDQNlo--\TDQNhi), a change of \TDQNd{} that is not significant (paired Wilcoxon $p=\TDQNpd$), and the PPO mean from \SPPO{} to \TPPO{} (CI \TPPOlo--\TPPOhi), a significant gain of \TPPOd{} ($p=\TPPOpd$). Neither tuned learner has a seed above the best heuristic (\TDQNabove{} and \TPPOabove{} of \SeedN{}), and both remain significantly below it ($p=\TDQNp$ and $p=\TPPOp$), leaving gaps to the oracle of \TDQNgap\% and \TPPOgap\%. The selected PPO configuration lies at the edge of the searched grid, so a wider search might improve it further. Against round-robin (\RR), the DQN gains \DQNvsRR\%, which would be misleading without the bound. Fig.~\ref{fig:conv} shows the training curves; they are measured on randomly started training episodes and are not directly comparable with the evaluation rewards in Table~\ref{tab:policies}. Reward standard deviations reflect variation across evaluation episodes for rule-based policies and across training seeds for learners, so they are not directly comparable.
+Table~\ref{tab:policies} shows that \BestHeurName{} reaches \BestHeur{} versus the oracle's \Oracle{}: a gap of \DiscGap\%. In the blind setting the same heuristic is \BlindGap\% below the oracle. In the main programme (3 training seeds) DQN scores \DQN{} $\pm$ \DQNstd{}, \DQNvsBest\% below the best heuristic, and PPO \PPO{} $\pm$ \PPOstd{}. Table~\ref{tab:seeds} extends this to \SeedN{} seeds: DQN averages \SDQN{} (95\% CI \SDQNlo--\SDQNhi, $\sigma=\SDQNstd$, \SDQNgap\% below the oracle) and PPO \SPPO{} (CI \SPPOlo--\SPPOhi, \SPPOgap\% below). \SDQNabove{} of \SeedN{} DQN seeds exceeds the best heuristic, by a negligible margin (best seed \SDQNmax{} versus \BestHeur{}), and no PPO seed does (\SPPOabove{}); a one-sided Wilcoxon test rejects ``seed rewards are not below the heuristic'' at $p=\SDQNp$ (DQN) and $p=\SPPOp$ (PPO). \textbf{Hyperparameter tuning.} Table~\ref{tab:tuned} shows the effect of the sweep. Tuning raises the DQN mean from \SDQN{} to \TDQN{} (CI \TDQNlo--\TDQNhi), a change of \TDQNd{} that is not significant (paired Wilcoxon $p=\TDQNpd$), and the PPO mean from \SPPO{} to \TPPO{} (CI \TPPOlo--\TPPOhi), a significant gain of \TPPOd{} ($p=\TPPOpd$). Neither tuned learner has a seed above the best heuristic (\TDQNabove{} and \TPPOabove{} of \SeedN{}), and both remain significantly below it ($p=\TDQNp$ and $p=\TPPOp$), leaving gaps to the oracle of \TDQNgap\% and \TPPOgap\%. The selected PPO configuration lies at the edge of the searched grid, so a wider search might improve it further. Against round-robin (\RR), the DQN gains \DQNvsRR\%, which would be misleading without the bound. Reward standard deviations reflect variation across evaluation episodes for rule-based policies and across training seeds for learners, so they are not directly comparable.
 
 \input{tables/tab_summary}
 \input{tables/tab_policies}
 \input{tables/tab_seeds}
 \input{tables/tab_tuned}
-\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{figures/fig_policies.pdf}
-\caption{Reward by policy (reactive). Green: oracle; orange: learned; blue: demand-aware rules; grey: others. Dashed line marks the oracle.}\label{fig:pol}\end{figure}
-\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{figures/fig_convergence.pdf}
-\caption{DQN and PPO training reward (10-point moving average, reactive setting). Not comparable to evaluation reward: training episodes start at random trace positions.}\label{fig:conv}\end{figure}
 
 \subsection{Does the action space hide improvement?}
-Over \Slots{} paired slots the unrestricted best-found bound exceeds the discrete oracle by \HeadMean\% on average (median \HeadMed\%); it is strictly better on \HeadStrict\% of slots (Table~\ref{tab:cont}, Fig.~\ref{fig:head}). An adversarial search of \VerEvals{} objective evaluations improves on the best discrete action on \VerImp{} of \VerSlots{} slots (\VerImpPct\%), by \VerGain\% on average and at most \VerMax\%. In the continuous space, exact-throughput MaxC/I scores \ContMaxCI{} against a best-found bound of \ContBest{}, while continuous PPO reaches \ContPPO{}. The gain from unrestricted allocation is much smaller than the shortfall of the learners, so coarse actions do not explain the negative DRL result.
+Over \Slots{} paired slots the unrestricted best-found bound exceeds the discrete oracle by \HeadMean\% on average (median \HeadMed\%); it is strictly better on \HeadStrict\% of slots (Table~\ref{tab:cont}). An adversarial search of \VerEvals{} objective evaluations improves on the best discrete action on \VerImp{} of \VerSlots{} slots (\VerImpPct\%), by \VerGain\% on average and at most \VerMax\%. In the continuous space, exact-throughput MaxC/I scores \ContMaxCI{} against a best-found bound of \ContBest{}, while continuous PPO reaches \ContPPO{}. The gain from unrestricted allocation is much smaller than the shortfall of the learners, so coarse actions do not explain the negative DRL result.
 
 \input{tables/tab_cont}
-\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{figures/fig_headroom.pdf}
-\caption{Distribution of per-slot headroom of the unrestricted bound over the discrete oracle (log scale).}\label{fig:head}\end{figure}
 
 \subsection{Effect of offered load}
 Table~\ref{tab:loads} and Fig.~\ref{fig:loads} sweep offered load from 0.5$\times$ to 3$\times$. Hidden headroom ranges from \LoadGapLo\% to \LoadGapHi\%, and the largest shortfall of MaxC/I against the bound is \LearnMax\% (at \PeakLoad$\times$). Both are negligible when the cell is under-loaded and larger under congestion, but not monotone in load; congestion is where a learned controller has the most room, yet even there the gaps are small in absolute terms (at most a few percent). Table~\ref{tab:gen} shows the heuristic's behaviour under capacity loss and flat channels.
@@ -156,8 +150,6 @@ On a single-day trace made of heterogeneous blocks, a chronological 70/15/15 spl
 \textbf{Percentage errors.} Table~\ref{tab:mape} adds relative-error measures. MAPE divides by true demand, which ranges from under 5\,Mbps (5th percentile) to about 14.5\,Gbps (maximum) in this trace, so it is dominated by low-demand rows and we report it only above demand floors. On the test split the transformer's weighted error (WAPE) is \WapeT\% against \WapeP\% for persistence, and its MAPE over rows with demand $\ge10$\,Mbps (\KeptTen\% of rows) is \MapeTen\% against \MapePen\%. The advantage is not uniform, however: including rows down to 1\,Mbps the transformer's MAPE is \MapeTone\% against \MapePone\% for persistence, and its sMAPE is \SmapeT\% against \SmapeP\%. This is consistent with the model being trained with a Huber loss on standardised demand, which weights large-demand users most heavily; we did not analyse errors per slice or per application to confirm the cause. Absolute-error metrics (MAE, RMSE, WAPE) therefore favour the transformer, while relative-error metrics at the low end do not.
 \input{tables/tab_mape}
 \input{tables/tab_forecast}
-\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{figures/fig_forecast.pdf}
-\caption{Forecaster and persistence $R^2$ under chronological and blocked splits.}\label{fig:fc}\end{figure}
 
 \section{Discussion}
 The allocation problem on this trace is dominated by throughput and a SLA term that rewards fully serving users, so near-optimal solutions are ``fill in priority order'' allocations that the four disciplines already generate. A learner has little to add, and its approximation error exceeds the remaining headroom. This is a property of this formulation, not evidence against DRL in general; richer dynamics (mobility, multi-cell interference, queueing) or longer traces could change the conclusion. The methodological point stands regardless: report the achievable bound next to any claimed gain.
