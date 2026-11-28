@@ -179,8 +179,8 @@ ax.axvline(orc, color=GREEN, lw=.8, ls='--'); ax.set_xlabel('Reward (higher is b
 fig.savefig(F/'fig_policies.pdf'); plt.close(fig)
 
 fig, ax = plt.subplots(figsize=(3.4, 2.2))
-ax.plot(loads.load_factor, loads.hidden_headroom_pct, 'o-', color=BLUE, label='Hidden by 112-action space')
-ax.plot(loads.load_factor, loads.learnable_gap_pct, 's--', color=ORANGE, label='MaxC/I shortfall vs bound')
+ax.plot(loads.load_factor, loads.hidden_headroom_pct, 'o-', color='black', label='Hidden by 112-action space')
+ax.plot(loads.load_factor, loads.learnable_gap_pct, 's--', color='dimgray', label='MaxC/I shortfall vs bound')
 ax.set_xlabel('Offered-load factor'); ax.set_ylabel('Mean gap (%)'); ax.legend(frameon=False, fontsize=6.5)
 fig.savefig(F/'fig_loads.pdf'); plt.close(fig)
 
