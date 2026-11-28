@@ -1,0 +1,12 @@
+\begin{table}[t]\centering\caption{Component ablation of the heuristic scheduler.}\label{tab:abl}\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{lrrrr}\toprule
+Configuration & Reward & Thr. (Gb/s) & Lat. (ms) & SLA viol. \\ \midrule
+RoundRobin only (no demand, no channel) & 0.4695 & 13.6 & 62.5 & 0.685 \\
+$+$ demand-proportional weights & 0.5805 & 22.6 & 49.1 & 0.563 \\
+$+$ channel-aware discipline (MaxCI) & 0.6270 & 26.5 & 48.3 & 0.375 \\
+$+$ bounded overbooking & 0.6270 & 26.5 & 48.3 & 0.375 \\
+- overbooking (strict isolation) & 0.6269 & 26.5 & 48.4 & 0.375 \\
+- channel model (flat SNR) & 0.5417 & 17.6 & 53.2 & 0.487 \\
+- disciplines (prop-fair only) & 0.5805 & 22.6 & 49.1 & 0.563 \\
+proactive obs (blind) & 0.6174 & 26.1 & 49.0 & 0.384 \\
+\bottomrule\end{tabular}}\end{table}

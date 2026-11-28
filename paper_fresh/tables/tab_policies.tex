@@ -1,0 +1,15 @@
+\begin{table}[t]\centering\caption{Policies on the capacity-constrained simulator (reactive observation, 5 evaluation seeds; DQN/PPO also averaged over 3 training seeds). Reward in [0,1]; $\Delta$ is relative to the per-step oracle.}\label{tab:policies}\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{lrrrrrr}\toprule
+Policy & Reward & $\sigma$ & $\Delta$\% & Thr. (Gb/s) & Lat. (ms) & SLA viol. \\ \midrule
+Oracle(upper bound) & 0.6347 & 0.062 & +0.0 & 26.4 & 48.1 & 0.383 \\
+DemandProp$+$SmallestFirst & 0.6296 & 0.064 & -0.8 & 26.2 & 48.2 & 0.365 \\
+DemandProp$+$MaxCI & 0.6270 & 0.064 & -1.2 & 26.5 & 48.3 & 0.375 \\
+DQN & 0.6135 & 0.010 & -3.3 & 24.5 & 49.1 & 0.420 \\
+DemandProportional & 0.5805 & 0.084 & -8.5 & 22.6 & 49.1 & 0.563 \\
+ChannelAwareGreedy & 0.5804 & 0.084 & -8.5 & 22.6 & 49.1 & 0.563 \\
+PPO & 0.5546 & 0.013 & -12.6 & 24.2 & 55.3 & 0.481 \\
+StaticOpt(grid) & 0.5463 & 0.053 & -13.9 & 24.5 & 55.9 & 0.520 \\
+DemandProp$+$Coverage & 0.5327 & 0.118 & -16.1 & 18.7 & 50.1 & 0.482 \\
+RoundRobin & 0.4695 & 0.066 & -26.0 & 13.6 & 62.5 & 0.685 \\
+Random & 0.3307 & 0.062 & -47.9 & 12.0 & 70.3 & 0.697 \\
+\bottomrule\end{tabular}}\end{table}
