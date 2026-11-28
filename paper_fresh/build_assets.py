@@ -22,6 +22,7 @@ loads = rd('cont_loads.csv'); gen = rd('table5_generalization.csv')
 sc = rd('table_scalability.csv'); gpu = rd('gpu_benchmark.csv'); abl = rd('table4_ablation.csv')
 rew = rd('table_reward_ablation.csv')
 sd = rd('table_seeds_stats.csv').set_index('algorithm')
+mp = rd('forecast_mape.csv').set_index(['split', 'model'])
 
 def r2(df, split, model, col='r2', extra=None):
     d = df[(df.split == split) & (df.model == model)]
@@ -60,6 +61,11 @@ M = {
  'SPPOlo': f'{sd.loc["PPO","ci95_lo"]:.3f}', 'SPPOhi': f'{sd.loc["PPO","ci95_hi"]:.3f}',
  'SPPOabove': f'{int(sd.loc["PPO","seeds_above_heuristic"])}',
  'SPPOp': f'{sd.loc["PPO","wilcoxon_p_below_heuristic"]:.4f}', 'SPPOgap': f'{sd.loc["PPO","gap_to_oracle_pct"]:.1f}',
+ 'WapeT': f'{mp.loc[("test","transformer"),"wape_pct"]:.1f}', 'WapeP': f'{mp.loc[("test","persistence"),"wape_pct"]:.1f}',
+ 'MapeTen': f'{mp.loc[("test","transformer"),"mape_pct_floor10"]:.1f}', 'MapePen': f'{mp.loc[("test","persistence"),"mape_pct_floor10"]:.1f}',
+ 'MapeTone': f'{mp.loc[("test","transformer"),"mape_pct_floor1"]:.1f}', 'MapePone': f'{mp.loc[("test","persistence"),"mape_pct_floor1"]:.1f}',
+ 'SmapeT': f'{mp.loc[("test","transformer"),"smape_pct"]:.1f}', 'SmapeP': f'{mp.loc[("test","persistence"),"smape_pct"]:.1f}',
+ 'KeptTen': f'{mp.loc[("test","transformer"),"rows_kept_floor10_pct"]:.0f}',
  'PeakLoad': f'{loads.loc[loads.learnable_gap_pct.idxmax(),"load_factor"]:g}', 'LearnMax': f'{loads.learnable_gap_pct.max():.2f}',
  'RewVone': f'{rew.reward.iloc[0]:.4f}', 'RewVtwo': f'{rew.reward.iloc[1]:.4f}',
  'BlindGap': f'{pct(orc, base[(base.observable=="blind")&(base.method=="DemandProp+SmallestFirst")].reward.iloc[0]):.2f}',
@@ -121,6 +127,16 @@ rows = [[a, f'{int(sd.loc[a,"n_seeds"])}', f'{sd.loc[a,"mean"]:.4f}', f'{sd.loc[
          f'{sd.loc[a,"gap_to_oracle_pct"]:.1f}'] for a in ('DQN', 'PPO')]
 table('tab_seeds', 'Learned policies over independent training seeds (reactive setting, 5 evaluation seeds each). CI: 95\\% bootstrap interval of the mean. $p$: one-sided Wilcoxon signed-rank test that seed rewards are below the best heuristic.',
       'tab:seeds', ['Alg.', 'Seeds', 'Mean', 'Std', '95\\% CI', 'Range', 'Above heur.', '$p$', 'Gap\\%'], rows, 'lrrrlrrrr')
+
+# T8: percentage errors
+rows = []
+for sp in ('val', 'test'):
+    for md in ('transformer', 'persistence'):
+        r = mp.loc[(sp, md)]
+        rows.append([sp, md.capitalize(), f'{r.wape_pct:.1f}', f'{r.smape_pct:.1f}', f'{r.median_ape_pct:.1f}',
+                     f'{r.mape_pct_floor10:.1f}', f'{r.mape_pct_floor100:.1f}', f'{r.mape_pct_floor1:.1f}'])
+table('tab_mape', 'Percentage errors of the demand forecaster (\\%). WAPE $=\\sum|e|/\\sum|y|$; sMAPE and median APE use all rows; MAPE is computed only where true demand $\\ge$ the stated floor (Mbps; $\\ge10$ keeps about 92\\% of rows).',
+      'tab:mape', ['Split', 'Model', 'WAPE', 'sMAPE', 'Med. APE', 'MAPE$_{\\ge10}$', 'MAPE$_{\\ge100}$', 'MAPE$_{\\ge1}$'], rows, 'llrrrrrr')
 
 # ---------- figures
 fig, ax = plt.subplots(figsize=(3.4, 2.7))
