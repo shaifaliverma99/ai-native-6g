@@ -29,6 +29,9 @@ full text was read or that the paper supports every statement made about it.
 - Viswanath et al.: added the correct DOI.
 - Zenodo dataset: year 2025 -> 2026 (record publication date).
 
+## Base paper full text
+Reference 1 (Hurtado Sánchez et al.) was read in full text via Europe PMC on 2026-11-28; see BASE_PAPER.md for what it does and does not say. A claim in an earlier draft that it reports gains over conventional methods was not supported and was removed.
+
 ## Limits
 - The paper's descriptions of DeepSlicing and Kela et al. come from search snippets, not full texts.
   The paper says so explicitly. Read both before relying on those statements.
