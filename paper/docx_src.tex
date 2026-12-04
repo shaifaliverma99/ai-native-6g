@@ -8,8 +8,8 @@
 \title{When Does Learning Help 6G Slice Scheduling?\\
 An Oracle-Bounded Study on a Real 5G Trace}
 
-% VERIFY BEFORE SUBMISSION: the author name and affiliation below were inferred from
-% the project account (abhinavkotnala.cse@geu.ac.in). Add co-authors/supervisor as needed.
+% VERIFY BEFORE SUBMISSION: add your institutional email below, and confirm the supervisor's
+% name spelling and whether the venue allows listing a supervisor as co-author.
 % Note: a bracket directly after \\ is parsed as \\[length]; keep the {} guards.
 \author{Abhinav Kotnala\\
 Department of Computer Science and Engineering\\
@@ -31,10 +31,10 @@ restriction and allocating per user in ℝ₊ᴷ adds only 0.312\% on 960{}
 identical slots, and 1{,}479{,}920{} objective evaluations of an adversarial search improve on
 the best discrete action on 19\% of slots by a mean of 0.166\% --- far
 below the 2.6\% shortfall of the learned policies, so granularity does not
-explain the result. Headroom instead grows with load. We also show the usual chronological
+explain the result. Headroom instead concentrates under congestion. We also show the usual chronological
 split is invalid here, scoring the forecaster at R²=−0.245/−1.376 against
 persistence at 0.369/0.994; a blocked split restores
-0.953/0.938. These are simulation results, not testbed measurements.
+0.952/0.937. These are simulation results, not testbed measurements.
 \end{abstract}
 
 \noindent\textbf{Index Terms---}
@@ -249,7 +249,7 @@ split the Transformer attains R²=−0.245 on validation and −1.376 on test:
 worse than predicting the training mean, and clearly worse than naive persistence
 (0.369 and 0.994). The cause is distributional: validation target
 variance is 0.12× that of training. Under the blocked protocol the same
-architecture and hyperparameters reach R²=0.953 and 0.938 and beat persistence by
+architecture and hyperparameters reach R²=0.952 and 0.937 and beat persistence by
 roughly 22\% mean absolute error. The model did not change; the measurement did.
 
 \begin{table}[t]
@@ -265,9 +265,9 @@ Chronological (original) & val & transformer & 1201.410 & -0.245 \\
 Chronological (original) & val & persistence & 701.682 & 0.369 \\
 Chronological (original) & test & transformer & 1403.227 & -1.376 \\
 Chronological (original) & test & persistence & 38.078 & 0.994 \\
-Blocked (this work) & val & transformer & 467.378 & 0.953 \\
+Blocked (this work) & val & transformer & 461.943 & 0.952 \\
 Blocked (this work) & val & persistence & 602.205 & 0.908 \\
-Blocked (this work) & test & transformer & 478.155 & 0.938 \\
+Blocked (this work) & test & transformer & 473.174 & 0.937 \\
 Blocked (this work) & test & persistence & 621.156 & 0.879 \\
 \bottomrule
 \end{tabular}
@@ -421,15 +421,15 @@ unnormalised reward scores 0.6200{} on the composite metrics against 0.6135{} fo
 one trained on our normalised multi-objective reward, so the redesign did not help.
 
 Across offered load the gap from the best simple continuous heuristic to the continuous
-bound grows from 0.01\% at half load to 1.70\% at 3.0×, and
-the headroom concealed by discretisation follows the same pattern. Together with the
+bound is 0.01\% at half load, peaks at 2.08\% at 1.5× and is 1.70\% at
+3.0× (not monotonic), and the headroom concealed by discretisation peaks at the same load. Together with the
 load correlation of the verification search this localises the regime where a learned
 controller has something to win: congestion.
 
-Decision latency grows sub-linearly, from 0.221\,ms at 10 users to 0.381\,ms at
+Decision latency grows sub-linearly, from 0.280\,ms at 10 users to 0.485\,ms at
 400{} users. We also report a negative hardware result: on an NVIDIA B200
-partition, DQN training took 28.5\,s against 28.3\,s on CPU, and single-decision
-inference 0.074\,ms against 0.031\,ms. The networks are small and the simulator is
+partition, DQN training took 144.1\,s against 31.5\,s on CPU, and single-decision
+inference 0.502\,ms against 0.030\,ms. The networks are small and the simulator is
 CPU-bound, so the workload is not moved to the GPU. Full tables for all three studies are
 in the released repository.
 
@@ -475,7 +475,7 @@ Four directions follow directly from the limitations above. First, a multi-day,
 multi-cell trace would allow cross-regime forecasting to be evaluated rather than
 nowcasting. Second, the residual headroom we localise under congestion invites a
 controller trained specifically in the overloaded regime, where our load sweep places
-the gap at 1.70\%. Third, a convex-optimisation oracle for a relaxed objective
+the largest gap, 2.08\%, at 1.5× load. Third, a convex-optimisation oracle for a relaxed objective
 would replace our best-found bound with a provable one, tightening the central claim.
 Fourth, coupling the demand forecaster into the proactive controller end-to-end would
 test whether prediction helps when capacity must be committed before traffic arrives.

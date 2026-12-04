@@ -27,6 +27,9 @@ vf=pd.read_csv(R/'cont_verify_summary.csv').iloc[0]
 fc=pd.read_csv(R/'forecast_metrics.csv'); fo=pd.read_csv(R/'table7b_original_forecast.csv')
 V=lambda df,m,s,c='r2': float(df[(df.model==m)&(df.split==s)][c].iloc[0])
 ld=pd.read_csv(R/'cont_loads.csv')
+_pl=pd.read_csv(R/'cont_verify_per_slot.csv')
+RLOAD=float(_pl.gain_pct.corr(_pl.offered_load))
+_g=pd.read_csv(R/'gpu_benchmark.csv').set_index('device')
 
 TEAL=RGBColor(0x0F,0x7B,0x6C); INK=RGBColor(0x12,0x16,0x1C); SLATE=RGBDoc=RGBColor(0x58,0x62,0x70)
 
@@ -86,11 +89,11 @@ P('Oracle-Bounded Evaluation of AI-Native Resource Management in 6G Networks',
 P('Phase II: extending a completed oracle-bounded study to congested, multi-cell and '
   'proactive regimes',italic=True,size=12,color=SLATE,align=WD_ALIGN_PARAGRAPH.CENTER)
 doc.add_paragraph()
-P('Submitted by: Abhinav Kotnala   ·   M.Tech, Computer Science and Engineering',
+P('Submitted by: Shaifali Verma   ·   M.Tech, Computer Science and Engineering',
   size=11,align=WD_ALIGN_PARAGRAPH.CENTER)
 P('Department of Computer Science and Engineering, Graphic Era University, Dehradun',
   size=11,align=WD_ALIGN_PARAGRAPH.CENTER)
-P(f'Supervisor: [to be completed]   ·   Date: {datetime.date.today().strftime("%d %B %Y")}',
+P(f'Supervisor: Dr. Shailendranarayan Singh   ·   Date: {datetime.date.today().strftime("%d %B %Y")}',
   size=10.5,color=SLATE,align=WD_ALIGN_PARAGRAPH.CENTER)
 doc.add_paragraph()
 
@@ -179,7 +182,7 @@ P('Under the inherited protocol the forecaster scores negative R² on both held-
   'rows; only the measurement changed.',italic=True,size=10.5)
 H('5.4  Where headroom remains',2)
 P('The gap from the best simple continuous heuristic to the achievability bound grows with '
-  'offered load, and per-slot gains correlate with load at r = 0.54:')
+  'offered load, and per-slot gains correlate with load at r = '+f'{RLOAD:.2f}:')
 TBL(['Traffic load','Gap to bound (%)','Headroom hidden by discretisation (%)'],
     [[f'{row.load_factor:.1f}×',f'{row.learnable_gap_pct:.2f}',f'{row.hidden_headroom_pct:.2f}']
      for _,row in ld.iterrows()],widths=[1.4,1.9,2.7])
@@ -310,8 +313,8 @@ TBL(['Risk','Mitigation'],
 # ---------------------------------------------------------------- 11
 H('11.  Resources')
 P('Compute: one GPU partition is available and sufficient. We note a measured finding from '
-  'Phase I: training took 28.5 s on an NVIDIA B200 partition against 28.3 s on CPU, and '
-  'single-decision inference 0.074 ms against 0.031 ms, because the networks are small and the '
+  f'Phase I: training took {_g.loc["cuda","train_seconds"]:.1f} s on an NVIDIA B200 partition against {_g.loc["cpu","train_seconds"]:.1f} s on CPU, and '
+  f'single-decision inference {_g.loc["cuda","inference_ms_per_decision"]:.3f} ms against {_g.loc["cpu","inference_ms_per_decision"]:.3f} ms, because the networks are small and the '
   'simulator is CPU-bound. Phase II is therefore not GPU-limited. Software: Python, PyTorch, '
   'NumPy, SciPy, and a convex solver for O6. Data: the public Zenodo 5G slicing trace, plus a '
   'multi-day trace to be sourced.')
@@ -342,5 +345,5 @@ for i,t in enumerate([
     p.paragraph_format.left_indent=Inches(0.35); p.paragraph_format.first_line_indent=Inches(-0.35)
     rr=p.add_run(f'[{i}]  {t}'); rr.font.size=Pt(9.5)
 
-out=ROOT/'proposal'/'AI_Native_6G_Research_Proposal.docx'
+out=ROOT/'proposal'/'AI_Native_6G_Research_Proposal_Shaifali_Verma.docx'
 doc.save(out); print('proposal written:',out)

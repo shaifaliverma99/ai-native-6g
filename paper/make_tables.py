@@ -149,6 +149,9 @@ if ld is not None:
         'continuous heuristic to the continuous bound.','tab:loads'))
     M['LoadGapLow']=f"{float(ld.iloc[0].learnable_gap_pct):.2f}"
     M['LoadGapHigh']=f"{float(ld.iloc[-1].learnable_gap_pct):.2f}"
+    _pk=ld.loc[ld.learnable_gap_pct.idxmax()]
+    M['LoadGapPeak']=f"{float(_pk.learnable_gap_pct):.2f}"
+    M['LoadPeak']=f"{float(_pk.load_factor):.1f}"
     M['LoadHigh']=f"{float(ld.iloc[-1].load_factor):.1f}"
 
 # ---- Table: forecasting protocol
@@ -236,7 +239,7 @@ for name in ['tab_discrete','tab_continuous','tab_headroom','tab_verify','tab_lo
 for k in ['DiscOracle','BestHeur','BestHeurName','DiscGap','RoundRobin','BestDRL','DRLvsRR',
           'DRLvsHeur','DQN','DQNStd','PPO','PPOStd','ContBest','ContBestName','ContBound',
           'ContGap','ContPPO','Slots','HeadMean','HeadMedian','HeadPninety','HeadFrac',
-          'DiscOracleSlot','ContBoundSlot','LoadGapLow','LoadGapHigh','LoadHigh','RsqVal',
+          'DiscOracleSlot','ContBoundSlot','LoadGapLow','LoadGapHigh','LoadGapPeak','LoadPeak','LoadHigh','RsqVal',
           'RsqTest','RsqValOrig','RsqTestOrig','RsqValPersOrig','RsqTestPersOrig','RewOrig','RewMulti',
           'ScalLow','ScalHigh','ScalUsersHigh','CPUTrain','GPUTrain','CPUInf','GPUInf',
           'VerSlots','VerRestarts','VerEvals','VerImproved','VerGainMax']:
