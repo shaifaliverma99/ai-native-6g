@@ -1,0 +1,25 @@
+{
+  "run_id": "20261204-070031-833b22",
+  "kind": "simulation_ai",
+  "timestamp": "2026-12-04T07:00:31",
+  "seed": 0,
+  "config": {
+    "users": 20,
+    "load_factor": 1.0,
+    "capacity_ratio": 0.6,
+    "overbook": 1.5,
+    "steps": 64,
+    "observable": "reactive",
+    "channel_aware": true,
+    "episodes": 6,
+    "seed": 0
+  },
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.7.0a0+7c8ec84dab.nv25.03",
+    "gpu": "NVIDIA B200 MIG 1g.23gb"
+  },
+  "model_version": {
+    "forecaster_mtime": "2026-11-27T11:32:27"
+  }
+}
