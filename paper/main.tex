@@ -8,13 +8,12 @@
 \title{When Does Learning Help 6G Slice Scheduling?\\
 An Oracle-Bounded Study on a Real 5G Trace}
 
-% VERIFY BEFORE SUBMISSION: the author name and affiliation below were inferred from
-% the project account (abhinavkotnala.cse@geu.ac.in). Add co-authors/supervisor as needed.
+% VERIFY BEFORE SUBMISSION: add your institutional email below, and confirm the supervisor's
+% name spelling and whether the venue allows listing a supervisor as co-author.
 % Note: a bracket directly after \\ is parsed as \\[length]; keep the {} guards.
-\author{\IEEEauthorblockN{Abhinav Kotnala}
+\author{\IEEEauthorblockN{Shaifali Verma and Dr.\ Shailendranarayan Singh}
 \IEEEauthorblockA{Department of Computer Science and Engineering\\
-{}Graphic Era University, Dehradun, India\\
-{}Email: abhinavkotnala.cse@geu.ac.in}}
+{}Graphic Era University, Dehradun, India}}
 
 \maketitle
 
@@ -32,7 +31,7 @@ restriction and allocating per user in $\mathbb{R}_+^K$ adds only \HeadMean\% on
 identical slots, and \VerEvals{} objective evaluations of an adversarial search improve on
 the best discrete action on \VerSlotsPct\% of slots by a mean of \VerGainMean\% --- far
 below the \DRLShortfall\% shortfall of the learned policies, so granularity does not
-explain the result. Headroom instead grows with load. We also show the usual chronological
+explain the result. Headroom instead concentrates under congestion. We also show the usual chronological
 split is invalid here, scoring the forecaster at $R^2=\RsqValOrig$/$\RsqTestOrig$ against
 persistence at $\RsqValPersOrig$/$\RsqTestPersOrig$; a blocked split restores
 $\RsqVal$/$\RsqTest$. These are simulation results, not testbed measurements.
@@ -342,8 +341,8 @@ unnormalised reward scores \RewOrig{} on the composite metrics against \RewMulti
 one trained on our normalised multi-objective reward, so the redesign did not help.
 
 Across offered load the gap from the best simple continuous heuristic to the continuous
-bound grows from \LoadGapLow\% at half load to \LoadGapHigh\% at \LoadHigh$\times$, and
-the headroom concealed by discretisation follows the same pattern. Together with the
+bound is \LoadGapLow\% at half load, peaks at \LoadGapPeak\% at \LoadPeak$\times$ and is \LoadGapHigh\% at
+\LoadHigh$\times$ (not monotonic), and the headroom concealed by discretisation peaks at the same load. Together with the
 load correlation of the verification search this localises the regime where a learned
 controller has something to win: congestion.
 
@@ -396,7 +395,7 @@ Four directions follow directly from the limitations above. First, a multi-day,
 multi-cell trace would allow cross-regime forecasting to be evaluated rather than
 nowcasting. Second, the residual headroom we localise under congestion invites a
 controller trained specifically in the overloaded regime, where our load sweep places
-the gap at \LoadGapHigh\%. Third, a convex-optimisation oracle for a relaxed objective
+the largest gap, \LoadGapPeak\%, at \LoadPeak$\times$ load. Third, a convex-optimisation oracle for a relaxed objective
 would replace our best-found bound with a provable one, tightening the central claim.
 Fourth, coupling the demand forecaster into the proactive controller end-to-end would
 test whether prediction helps when capacity must be committed before traffic arrives.

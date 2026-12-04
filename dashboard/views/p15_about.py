@@ -25,7 +25,7 @@ improvement actually exists** before any learned controller is credited with a g
 ## Key contributions
 1. **Oracle-bounded evaluation methodology.** Computing the per-step upper bound over the
    same action space turns "our DRL beats round-robin by 31%" into a testable statement.
-   Here it shows a simple heuristic is within ~1% of optimal and that deep RL adds nothing.
+   Here it shows a simple heuristic is within ~1% of optimal and that DQN and PPO did not beat the best heuristic on this trace.
 2. **A corrected evaluation protocol for the forecaster.** The original chronological split
    over a single blocky day produced R² negative on both held-out splits, worse than naive
    persistence. A rotating blocked split with purge guard restores comparability (R² ≈ 0.95).

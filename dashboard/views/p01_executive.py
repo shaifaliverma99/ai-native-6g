@@ -13,10 +13,11 @@ def render(df):
     with st.spinner('Running the project simulator…'):
         mp,trace,econf=S.evaluate(df,RM.proposed(),episodes=ep,seed=sd,**cfg)
         mb,_,_=S.evaluate(df,RM.baseline(),episodes=ep,seed=sd,**cfg)
+        mo,_,_=S.evaluate(df,RM.oracle(),episodes=ep,seed=sd,**cfg)
     g=HW.gpu(); h=HW.host()
     c=st.columns(5)
     M.status(c[0],'Network status',True,'ONLINE')
-    M.status(c[1],'AI controller',True,'ACTIVE')
+    M.status(c[1],'Proposed scheduler',True,'RULE-BASED')
     M.kpi(c[2],'Users',cfg['users'],'',None,'{:,.0f}')
     M.kpi(c[3],'Active slices',len(SLICES),'',None,'{:,.0f}',
           help_text='Fixed at 3 by the data-derived mapping')
@@ -33,6 +34,7 @@ def render(df):
 
     st.subheader('Key performance indicators')
     gain=E.improvement(mb['reward'],mp['reward'],'reward')
+    gap=100*(mo['reward']-mp['reward'])/mp['reward'] if mp['reward'] else None
     M.kpi_row([
       {'label':'Throughput','value':mp['throughput_mbps']/1000,'unit':'Gbps','metric':'throughput_mbps','fmt':'{:,.2f}'},
       {'label':'Average latency','value':mp['latency_ms'],'unit':'ms','metric':'latency_ms','fmt':'{:,.1f}'},
@@ -43,7 +45,8 @@ def render(df):
       {'label':'SLA violations','value':100*mp['sla_violation_rate'],'unit':'%','metric':'sla_violation_rate','fmt':'{:,.1f}'},
       {'label':'Fairness (Jain)','value':mp['fairness'],'unit':'','metric':'fairness','fmt':'{:,.3f}'},
       {'label':'Demand served','value':100*mp['satisfaction'],'unit':'%','metric':'satisfaction','fmt':'{:,.1f}'},
-      {'label':'AI optimization gain','value':gain if gain is not None else 'n/a','unit':'% reward','metric':'reward','fmt':'{:+,.1f}'},
+      {'label':'Reward gain vs baseline','value':gain if gain is not None else 'n/a','unit':'% reward','metric':'reward','fmt':'{:+,.1f}'},
+      {'label':'Gap to oracle bound','value':gap if gap is not None else 'n/a','unit':'% reward','metric':'reward','fmt':'{:+,.2f}'},
       {'label':'Packet loss','value':None,'metric':'packet_loss'},
       {'label':'CPU allocation','value':None,'metric':'cpu_allocation'},
       {'label':'Edge capacity','value':None,'metric':'edge_capacity'},
@@ -59,8 +62,12 @@ def render(df):
     with t2: st.plotly_chart(C.series(g0,'step',['sla_violation_rate'],'fraction of users','decision epoch'),width='stretch')
     with t3: st.plotly_chart(C.series(g0,'step',['utilization'],'fraction of capacity','decision epoch'),width='stretch')
 
-    st.subheader('Baseline vs proposed AI controller')
-    cmp=E.compare(mb,mp,base_label='Baseline (static)',new_label='Proposed AI')
+    st.subheader('Baseline vs proposed scheduler vs oracle bound')
+    cmp=E.compare(mb,mp,mo,base_label='Baseline (equal split)',new_label='Proposed (rule-based)')
     st.dataframe(cmp.drop(columns=['metric_key']).round(4),width='stretch',hide_index=True)
     st.caption('Percentage improvement is oriented so positive always means better; '
-               'context-dependent metrics (e.g. utilization) are left blank on purpose.')
+               'context-dependent metrics (e.g. utilization) are left blank on purpose. '
+               'The proposed scheduler is a demand-proportional rule with channel-aware scheduling, '
+               'not a learned model. The oracle bound is the best of all 112 actions at every step, '
+               'so it shows how much improvement was achievable; the DQN and PPO results are on the '
+               'research-results page.')

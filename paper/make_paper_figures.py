@@ -147,7 +147,7 @@ def fig_loads():
     ax.plot(d.load_factor,d.learnable_gap_pct,marker='o',ms=4,color=SERIES[1],label='to continuous bound')
     ax.plot(d.load_factor,d.hidden_headroom_pct,marker='s',ms=4,color=SERIES[0],label='hidden by discretisation')
     ax.set_xlabel('traffic load factor'); ax.set_ylabel('gap (%)')
-    ax.set_title('Headroom grows with load')
+    ax.set_title('Headroom peaks under congestion')
     ax.legend(loc='upper left')
     save(fig,'fig5_loads.png')
 

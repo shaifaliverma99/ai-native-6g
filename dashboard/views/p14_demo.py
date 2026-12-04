@@ -66,7 +66,7 @@ def render(df):
                    {'label':'Utilization','value':100*mb['utilization'],'unit':'%','metric':'utilization','fmt':'{:,.1f}'},
                    {'label':'Reward','value':mb['reward'],'unit':'','metric':'reward','fmt':'{:,.4f}'}])
     elif step==4:
-        st.markdown('**AI controller — demand-aware weights + channel-aware discipline**')
+        st.markdown('**Proposed scheduler (rule-based) — demand-aware weights + channel-aware discipline**')
         d=orc['decision']
         cc=st.columns(4)
         for i,s in enumerate(SLICES): M.kpi(cc[i],f'{s} share',100*d['weights'][i],'%','slice_weights','{:,.0f}')
@@ -114,7 +114,7 @@ def render(df):
                    {'label':'Throughput gain','value':E.improvement(mb['throughput_mbps'],ma['throughput_mbps'],'throughput_mbps'),'unit':'%','metric':'throughput_mbps','fmt':'{:+,.1f}'},
                    {'label':'SLA improvement','value':E.improvement(mb['sla_violation_rate'],ma['sla_violation_rate'],'sla_violation_rate'),'unit':'%','metric':'sla_violation_rate','fmt':'{:+,.1f}'}])
         st.plotly_chart(C.series(ta[ta.episode==0],'step',['reward'],'reward','decision epoch'),width='stretch')
-        st.info(f"**Contribution.** The AI controller improves substantially over the static baseline "
+        st.info(f"**Contribution.** The proposed rule-based scheduler improves substantially over the static baseline "
                 f"and sits within {gap:.2f}% of the per-step oracle. Because we computed that bound, we "
                 f"can also state what would otherwise be hidden: deep RL does **not** beat this "
                 f"heuristic on this trace. Quantifying achievable headroom before claiming a learning "
