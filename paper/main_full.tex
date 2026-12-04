@@ -8,13 +8,12 @@
 \title{When Does Learning Help 6G Slice Scheduling?\\
 An Oracle-Bounded Study on a Real 5G Trace}
 
-% VERIFY BEFORE SUBMISSION: the author name and affiliation below were inferred from
-% the project account (abhinavkotnala.cse@geu.ac.in). Add co-authors/supervisor as needed.
+% VERIFY BEFORE SUBMISSION: add your institutional email below, and confirm the supervisor's
+% name spelling and whether the venue allows listing a supervisor as co-author.
 % Note: a bracket directly after \\ is parsed as \\[length]; keep the {} guards.
-\author{\IEEEauthorblockN{Abhinav Kotnala}
+\author{\IEEEauthorblockN{Shaifali Verma and Dr.\ Shailendranarayan Singh}
 \IEEEauthorblockA{Department of Computer Science and Engineering\\
-{}Graphic Era University, Dehradun, India\\
-{}Email: abhinavkotnala.cse@geu.ac.in}}
+{}Graphic Era University, Dehradun, India}}
 
 \maketitle
 
@@ -407,11 +406,12 @@ reward redesign did not improve the outcome.
 
 \input{tables/tab_ablation}
 
-\subsection{Headroom grows with load}
+\subsection{Headroom peaks under congestion}
 Table~\ref{tab:loads} sweeps offered load with a paired per-slot comparison. The gap
-from the best simple continuous heuristic to the continuous bound grows from
-\LoadGapLow\% at half load to \LoadGapHigh\% at \LoadHigh$\times$, and the headroom
-concealed by discretisation follows the same pattern. Together with the load correlation
+from the best simple continuous heuristic to the continuous bound is
+\LoadGapLow\% at half load, peaks at \LoadGapPeak\% at \LoadPeak$\times$ and is \LoadGapHigh\% at
+\LoadHigh$\times$, so it is not monotonic. The headroom hidden by discretisation peaks
+at the same load. Together with the load correlation
 of the verification search, this localises the regime in which a learned controller has
 something to win: congestion. Proportional allocation is near-optimal only while most
 demand can be served.
@@ -484,9 +484,9 @@ find allocations we did not, which would widen the reported headroom.
 \emph{Modelled physics.} Capacity, power, latency inflation and SLA targets are defined,
 not measured; no queueing, mobility or interference.
 \emph{Limited tuning.} Negative learning results always admit the objection that more
-tuning would help. We report convergence curves and three seeds per configuration, and
-note that the remaining gap to the oracle is smaller than the seed spread for the
-heuristics.
+tuning would help. We report convergence curves and three seeds per configuration. We also
+note that the best heuristic's gap to the oracle (about 0.005 in reward) is much smaller
+than the run-to-run standard deviation of the best heuristics' reward (about 0.06).
 
 
 \subsection{Future work}
@@ -494,7 +494,7 @@ Four directions follow directly from the limitations above. First, a multi-day,
 multi-cell trace would allow cross-regime forecasting to be evaluated rather than
 nowcasting. Second, the residual headroom we localise under congestion invites a
 controller trained specifically in the overloaded regime, where our load sweep places
-the gap at \LoadGapHigh\%. Third, a convex-optimisation oracle for a relaxed objective
+the largest gap, \LoadGapPeak\%, at \LoadPeak$\times$ load. Third, a convex-optimisation oracle for a relaxed objective
 would replace our best-found bound with a provable one, tightening the central claim.
 Fourth, coupling the demand forecaster into the proactive controller end-to-end would
 test whether prediction helps when capacity must be committed before traffic arrives.

@@ -1,0 +1,2 @@
+algorithm,gamma,seed,reward,sla_violation_rate,train_s
+DQN,0.0,45,0.6342249201204766,0.3839999999999999,485.74177980422974

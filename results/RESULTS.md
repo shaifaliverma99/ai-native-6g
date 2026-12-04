@@ -1,6 +1,6 @@
 # Experimental Results
 
-Generated from `results/*.csv`. Host: Linux-6.8.0-57-generic-x86_64-with-glibc2.39, Python 3.12.3, torch 2.11.0+cu128, GPU NVIDIA B200 MIG 1g.45gb.
+Generated from `results/*.csv`. Host: Linux-6.8.0-57-generic-x86_64-with-glibc2.39, Python 3.12.3, torch 2.7.0a0+7c8ec84dab.nv25.03, GPU NVIDIA B200 MIG 1g.23gb.
 
 All simulation numbers come from `src/sixg/env.py` driven by real demand/latency/signal rows of the Zenodo 5G slicing trace. Capacity, power, latency-inflation and SLA targets are modelling parameters defined in this work (Table 2) — they are not measurements, and no result here is a testbed measurement.
 
@@ -26,9 +26,9 @@ Each defect has a regression test in `tests/test_bugfixes.py` whose docstring re
 
 | method    | throughput   |   latency | energy_efficiency   | resource_utilization   | qos   |   reward |   efficiency |
 |:----------|:-------------|----------:|:--------------------|:-----------------------|:------|---------:|-------------:|
-| Static    | N/A          |  425.439  | N/A                 | N/A                    | N/A   |  -1.6009 |       0.8002 |
-| Heuristic | N/A          |  134.65   | N/A                 | N/A                    | N/A   |   0.3223 |       0.9502 |
-| DQN       | N/A          |   38.4025 | N/A                 | N/A                    | N/A   |   0.4712 |       0.9947 |
+| Static    | N/A          |  425.439  | N/A                 | N/A                    | N/A   |  -1.6009 |       0.8003 |
+| Heuristic | N/A          |  134.65   | N/A                 | N/A                    | N/A   |   0.3223 |       0.9501 |
+| DQN       | N/A          |   38.0295 | N/A                 | N/A                    | N/A   |   0.4713 |       0.998  |
 
 Produced by the original `scripts/evaluate.py` on the original `src/rl_env.py`. That env has **no capacity constraint**, so throughput/utilisation/energy/QoS are not defined there (N/A); `efficiency` is its own served/required ratio. The original forecasting protocol is reproduced separately in Table 7b.
 
@@ -164,19 +164,19 @@ Best deployable policy **DemandProp+SmallestFirst** = 0.6200; per-step oracle bo
 
 |   users |   capacity_mbps |   reward |   throughput_mbps |   latency_ms |   sla_violation_rate |   utilization |   fairness |   ms_per_decision |   decisions_per_s |
 |--------:|----------------:|---------:|------------------:|-------------:|---------------------:|--------------:|-----------:|------------------:|------------------:|
-|      10 |         14539.5 |   0.7391 |           10129.6 |      36.7586 |               0.1669 |        0.5473 |     0.9499 |            0.2211 |           4523.18 |
-|      20 |         29078.9 |   0.7351 |           19822.1 |      39.3815 |               0.1711 |        0.5514 |     0.9302 |            0.2261 |           4423.21 |
-|      50 |         72697.3 |   0.6855 |           66269   |      49.5903 |               0.2295 |        0.6225 |     0.8699 |            0.2467 |           4052.98 |
-|     100 |        145395   |   0.6793 |          126261   |      52.3774 |               0.2472 |        0.6491 |     0.8718 |            0.2556 |           3912.88 |
-|     200 |        290789   |   0.6629 |          264228   |      53.6368 |               0.3142 |        0.611  |     0.8467 |            0.2976 |           3359.83 |
-|     400 |        581579   |   0.6203 |          583717   |      53.9635 |               0.3917 |        0.6449 |     0.7761 |            0.3806 |           2627.23 |
+|      10 |         14539.5 |   0.7391 |           10129.6 |      36.7586 |               0.1669 |        0.5473 |     0.9499 |            0.2802 |           3569.13 |
+|      20 |         29078.9 |   0.7351 |           19822.1 |      39.3815 |               0.1711 |        0.5514 |     0.9302 |            0.2831 |           3532.28 |
+|      50 |         72697.3 |   0.6855 |           66269   |      49.5903 |               0.2295 |        0.6225 |     0.8699 |            0.3178 |           3146.84 |
+|     100 |        145395   |   0.6794 |          126261   |      52.3776 |               0.2469 |        0.6491 |     0.8722 |            0.3382 |           2956.49 |
+|     200 |        290789   |   0.663  |          264228   |      53.6484 |               0.3139 |        0.611  |     0.8468 |            0.3978 |           2513.52 |
+|     400 |        581579   |   0.6204 |          583717   |      53.9725 |               0.3914 |        0.6449 |     0.7763 |            0.4848 |           2062.81 |
 
 ## TABLE 5c — Hardware benchmark
 
 | device   |   train_seconds |   episodes |   inference_ms_per_decision |   peak_gpu_mem_mib | gpu_name                |
 |:---------|----------------:|-----------:|----------------------------:|-------------------:|:------------------------|
-| cpu      |         28.3356 |        200 |                      0.0311 |             0      | nan                     |
-| cuda     |         28.501  |        200 |                      0.0736 |            18.5264 | NVIDIA B200 MIG 1g.45gb |
+| cpu      |         31.4549 |        200 |                      0.0298 |             0      | nan                     |
+| cuda     |        144.101  |        200 |                      0.5016 |            18.5264 | NVIDIA B200 MIG 1g.23gb |
 
 ## TABLE 6 — Software test results
 
@@ -186,9 +186,9 @@ _Test run skipped: this report was generated from inside a pytest session, and r
 
 | split   | model       |    mae |   rmse |     r2 |   mae_mbps |   rmse_mbps |
 |:--------|:------------|-------:|-------:|-------:|-----------:|------------:|
-| val     | transformer | 0.136  | 0.2182 | 0.9529 |    467.378 |     749.952 |
+| val     | transformer | 0.1344 | 0.2213 | 0.9516 |    461.943 |     760.422 |
 | val     | persistence | 0.1752 | 0.3051 | 0.908  |    602.205 |    1048.64  |
-| test    | transformer | 0.1391 | 0.2358 | 0.9382 |    478.155 |     810.415 |
+| test    | transformer | 0.1377 | 0.2375 | 0.9373 |    473.174 |     816.242 |
 | test    | persistence | 0.1807 | 0.3304 | 0.8786 |    621.156 |    1135.62  |
 
 The original chronological split gave val target variance 0.12x train. The rotating blocked split (`scripts/prepare_data.py`) brings the ratio to ~1.0.
