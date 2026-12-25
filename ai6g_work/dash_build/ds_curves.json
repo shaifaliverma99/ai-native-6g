@@ -1,0 +1,1 @@
+{"title": "DRL training curves", "description": "Training reward of DQN and PPO (3 seeds) averaged into 20 progress bins, from the project run logs.", "fixed": true, "updated": {"at": "2026-12-25T12:00:00Z", "by": "Claude"}, "source": {"kind": "file", "url": "/_blob/27cc35cf24902ce2a2aec108815c77f3", "name": "curves.csv", "format": "csv"}}

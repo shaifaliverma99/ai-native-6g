@@ -1,0 +1,20 @@
+[
+  {
+    "method":"Static",
+    "reward":-1.600859029,
+    "latency":425.4390987211,
+    "efficiency":0.8002890853
+  },
+  {
+    "method":"Heuristic",
+    "reward":0.3223114738,
+    "latency":134.6497742193,
+    "efficiency":0.9500617506
+  },
+  {
+    "method":"DQN",
+    "reward":0.4711784209,
+    "latency":38.4025053178,
+    "efficiency":0.9946905685
+  }
+]

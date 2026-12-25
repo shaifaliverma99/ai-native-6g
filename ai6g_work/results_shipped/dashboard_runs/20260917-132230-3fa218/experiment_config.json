@@ -1,0 +1,17 @@
+{
+  "run_id": "20260917-132230-3fa218",
+  "kind": "smoke",
+  "timestamp": "2026-09-17T13:22:30",
+  "seed": 0,
+  "config": {
+    "users": 20
+  },
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA B200 MIG 1g.45gb"
+  },
+  "model_version": {
+    "forecaster_mtime": "2026-09-17T13:11:39"
+  }
+}

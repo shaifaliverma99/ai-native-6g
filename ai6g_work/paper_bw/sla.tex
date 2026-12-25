@@ -1,0 +1,35 @@
+\begin{tikzpicture}[x=1cm,y=0.055cm]
+\draw[->] (0,0)--(7.2,0); \draw[->] (0,0)--(0,66);
+\draw (0,0)--(-0.07,0) node[left,font=\tiny]{0}; \draw[gray!40,very thin] (0,0)--(7.1,0);
+\draw (0,20)--(-0.07,20) node[left,font=\tiny]{20}; \draw[gray!40,very thin] (0,20)--(7.1,20);
+\draw (0,40)--(-0.07,40) node[left,font=\tiny]{40}; \draw[gray!40,very thin] (0,40)--(7.1,40);
+\draw (0,60)--(-0.07,60) node[left,font=\tiny]{60}; \draw[gray!40,very thin] (0,60)--(7.1,60);
+\draw[fill=blue!35] (0.15,0) rectangle (0.44999999999999996,36.5);
+\draw[pattern=north east lines,pattern color=green!50!black] (0.47,0) rectangle (0.77,36.5);
+\draw[fill=orange!85!black] (0.79,0) rectangle (1.09,38.3);
+\node[font=\tiny] at (0.61,-6) {real};
+\draw[fill=blue!35] (1.2999999999999998,0) rectangle (1.5999999999999999,33.4);
+\draw[pattern=north east lines,pattern color=green!50!black] (1.6199999999999999,0) rectangle (1.92,29.5);
+\draw[fill=orange!85!black] (1.94,0) rectangle (2.2399999999999998,29.9);
+\node[font=\tiny] at (1.7599999999999998,-6) {0.3};
+\draw[fill=blue!35] (2.4499999999999997,0) rectangle (2.7499999999999996,37.7);
+\draw[pattern=north east lines,pattern color=green!50!black] (2.7699999999999996,0) rectangle (3.0699999999999994,28.6);
+\draw[fill=orange!85!black] (3.09,0) rectangle (3.3899999999999997,28.8);
+\node[font=\tiny] at (2.9099999999999997,-6) {1};
+\draw[fill=blue!35] (3.5999999999999996,0) rectangle (3.8999999999999995,47.8);
+\draw[pattern=north east lines,pattern color=green!50!black] (3.9199999999999995,0) rectangle (4.22,27.7);
+\draw[fill=orange!85!black] (4.239999999999999,0) rectangle (4.539999999999999,27.8);
+\node[font=\tiny] at (4.06,-6) {3};
+\draw[fill=blue!35] (4.75,0) rectangle (5.05,51.8);
+\draw[pattern=north east lines,pattern color=green!50!black] (5.07,0) rectangle (5.37,26.9);
+\draw[fill=orange!85!black] (5.39,0) rectangle (5.6899999999999995,27.2);
+\node[font=\tiny] at (5.21,-6) {10};
+\draw[fill=blue!35] (5.9,0) rectangle (6.2,55.7);
+\draw[pattern=north east lines,pattern color=green!50!black] (6.220000000000001,0) rectangle (6.5200000000000005,30.4);
+\draw[fill=orange!85!black] (6.54,0) rectangle (6.84,26.6);
+\node[font=\tiny] at (6.36,-6) {$\infty$};
+\node[font=\scriptsize] at (3.6,-14) {mix $\kappa$}; \node[font=\scriptsize,rotate=90] at (-0.9,32) {SLA violation (\%)};
+\draw[fill=blue!35] (1.2,-24) rectangle (1.5,-19); \node[font=\tiny,anchor=west] at (1.55,-21.5) {original};
+\draw[pattern=north east lines,pattern color=green!50!black] (3.0999999999999996,-24) rectangle (3.4,-19); \node[font=\tiny,anchor=west] at (3.45,-21.5) {repaired};
+\draw[fill=orange!85!black] (5.0,-24) rectangle (5.3,-19); \node[font=\tiny,anchor=west] at (5.35,-21.5) {oracle};
+\end{tikzpicture}

@@ -1,0 +1,10 @@
+{
+ "best_original": "DemandProp+SmallestFirst",
+ "best_floor": "Floor[need]+SmallestFirst",
+ "round_robin": 0.568966117687145,
+ "original": 0.6392430197957198,
+ "floor": 0.6578275344688517,
+ "oracle": 0.659330308095214,
+ "best_const": 0.6252209740620447,
+ "best_const_action": 107
+}

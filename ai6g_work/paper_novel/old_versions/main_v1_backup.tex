@@ -1,0 +1,130 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\kap}{\ensuremath{\kappa}}
+\begin{document}
+\title{When Is Headroom Real? Oracle-Bounded Evaluation of Learned 6G Slice Schedulers under Traffic Multiplexing}
+\author{\IEEEauthorblockN{Shaifali Verma}
+\IEEEauthorblockA{Dept.\ of Computer Science and Engineering\\
+Graphic Era (Deemed to be) University\\
+Dehradun, India\\
+shaifaliverma1052@gmail.com}
+\and
+\IEEEauthorblockN{Shailendra Narayan Singh}
+\IEEEauthorblockA{Dept.\ of Computer Science and Engineering\\
+Graphic Era (Deemed to be) University\\
+Dehradun, India\\
+sns2033@gmail.com}}
+\maketitle
+
+\begin{abstract}
+Deep reinforcement learning (DRL) is widely proposed for 6G network-slice resource management, and its gains are usually reported against weak baselines. We study how much of an apparent learning opportunity survives rigorous reference policies. Using a capacity-constrained single-cell slicing simulator driven by a public 5G trace, we (i) show that the trace is a near-degenerate benchmark: 98.9\% of decision epochs contain users of a single slice, so a demand-proportional rule is already within 1\% of a per-step oracle; (ii) introduce a controlled \emph{traffic-multiplexing} generator that changes only the slice mix of each epoch (a Dirichlet concentration $\kappa$ and a persistence $\varphi$) while every user's demand, latency and signal strength remains a real trace row; (iii) show that, as the mix becomes more mixed, the original heuristics fall up to $\approx$32\% (mean over loads; $\approx$41\% at the highest load) below the oracle, but that a one-line repair (guaranteeing every active slice a minimum share) holds the gap to $\le$1.6\% in all 25 mixed conditions; (iv) show that the 112-action oracle is itself not a tight bound in mixed epochs, being exceeded by an unrestricted per-user search by 0.8--1.3\% on average (up to 9.7\% on adversarially searched slots); and (v) show that PPO's apparent win over the original heuristics in mixed conditions is reproduced \emph{exactly} by a single constant action: in all 22 PPO runs the evaluation reward equals that of one of the 112 constant actions and never exceeds the best one, including under a persistent mix, while DQN is below the repaired heuristic in all 8 seeds tested. The contribution is methodological: the measured ``headroom'' for learning is dominated by the weakness of the reference policy and by the instance (traffic mix), and both must be reported. The principle that calibrated baselines matter is not new; our claimed novelty is the five diagnostics above, as applied to slice scheduling. All results are simulation results on one cell and one day of data.
+\end{abstract}
+
+\begin{IEEEkeywords}
+6G, network slicing, deep reinforcement learning, resource allocation, oracle bound, evaluation methodology, reproducibility
+\end{IEEEkeywords}
+
+\section{Introduction}
+Surveys of DRL for slice resource management \cite{hurtado2022} report many learned controllers, but a recurring concern in deep RL is that reported gains depend on baselines and seeds \cite{henderson2018}. In resource management this concern is sharper: a learned policy that beats round-robin by 30\% may still trail a simple heuristic, and the size of any remaining gain cannot be judged without an upper bound on what is achievable. We therefore evaluate every policy against a \emph{per-step oracle} and ask three questions. \textbf{RQ1:} how much headroom between good heuristics and the oracle exists on the public trace, and why? \textbf{RQ2:} how does that headroom change when traffic from several slices is multiplexed in the same epoch, which the public trace almost never does? \textbf{RQ3:} does DRL capture headroom beyond a repaired heuristic, and is the oracle itself a valid bound?
+
+\textbf{Contributions and novelty claim.} The principle that learned controllers must be compared with calibrated baselines is established \cite{henderson2018,zhang2026rlscale}; we do not claim it. Our claims are the following five diagnostics, which---to the best of our knowledge, and subject to the limited search described in Section~\ref{sec:related}---have not been reported for network-slice scheduling. (C1) An \emph{instance audit} of a public 5G slicing trace showing that it sits at the extreme single-slice corner of the multiplexing space (98.9\% single-slice epochs). (C2) A \emph{real-row mix generator} that moves the benchmark away from that corner by controlling only the slice mix (Dirichlet concentration and persistence) while every per-user statistic remains a real trace row. (C3) A measured \emph{decomposition} of apparent headroom into a reference-policy-defect component, removed by a one-line repair, and a residual of $\approx$1\% in mixed conditions. (C4) An empirical \emph{validity test of the discrete oracle} against an unrestricted per-user search, including an adversarial one, showing the oracle understates the optimum in mixed epochs. (C5) A \emph{constant-action control} showing that PPO's gain over the original heuristics in mixed conditions is, run for run, a static allocation that never beats the best constant action. We do not propose a new learning algorithm and do not claim that DRL cannot help in general.
+
+\section{Related Work and Positioning}\label{sec:related}
+\textbf{DRL for slicing and scheduling.} DRL for slicing is surveyed in \cite{hurtado2022}; DQN \cite{mnih2015}, Double DQN \cite{vanhasselt2016} and PPO \cite{schulman2017} are the learners used here. Learned cellular schedulers have been reported to generalise across bandwidths and traffic models and to outperform heuristic schedulers in system-level simulation \cite{kela2025sim2practice} (abstract read only). For multiclass wireless scheduling, \cite{avranas2022multiclass} compare a DRL scheduler with conventional methods and with a clairvoyant integer-linear-programming oracle that knows future traffic and serves as an upper bound (stated in its introduction; we read its introduction and problem formulation, not its later sections). Oracle-bounded evaluation of DRL schedulers therefore has precedent, and we do not claim it.
+
+\textbf{Baseline strength.} That conclusions depend on seeds and baseline strength is argued in general for deep RL \cite{henderson2018}. In adaptive resource control, \cite{zhang2026rlscale} compare six DRL algorithms with a rule-based controller over six workloads and five seeds and report that it has the lowest cost on all six; in our reading of its main text the controller uses the default production target rather than a tuned one, no oracle bound is used, DDPG is observed to converge to a single-replica policy, and no best-constant-policy comparison is made (appendices not read). Our work applies the baseline-strength principle to a slicing benchmark and adds the five diagnostics listed in Section~I.
+
+\textbf{Search protocol and its limits.} On 23 December 2026 we ran nine web searches (English; US-only search tool), including one restricted to \texttt{ieeexplore.ieee.org} and one to \texttt{dl.acm.org}. Topics: DRL network slicing against strong or simple heuristics; learned policy equal to a constant or static allocation; oracle upper bounds and optimality gaps for learned wireless schedulers; slice-mix or multiplexing generators built on real traces; negative or reproducibility results for DRL slicing; validity of per-step oracles over restricted action sets; and the dataset's use by other work. The IEEE- and ACM-restricted searches returned slicing-DRL papers that, in their snippets, mostly report gains over baselines; none matched C1--C5. We found no other work using the dataset, but the search tool could not retrieve its Zenodo record, so absence of citing work is unconfirmed. This is weak evidence: results were snippets and abstracts, Scopus and Google Scholar citation lists were not queried, and absence from a search is not proof of absence. Restricted-action-set regret is studied in the bandit literature; our oracle test is an empirical instance of that known concept, not a new concept.
+
+\section{System Model and Methodology}
+\subsection{Simulator and Data}
+The environment is a custom Python/NumPy single-cell model with capacity $C$, $K{=}20$ users per decision epoch and three slices (URLLC, eMBB, mMTC) whose membership is derived from per-application statistics of the Zenodo 5G slicing trace \cite{zenodo5g} (15,760 records, one day). Each epoch the controller selects one of 112 actions: one of 28 slice-weight vectors on a $1/6$ grid and one of four intra-slice disciplines (proportional-fair, max-C/I, coverage, smallest-first). The reward is
+\begin{multline}
+r = 0.35\,\mathrm{thr}+0.25\,\mathrm{QoS}+0.15\,\mathrm{fair}\\
++0.10\,\mathrm{EE}-0.10\,\mathrm{lat}-0.05\,\mathrm{waste},
+\end{multline}
+each term normalised to $[0,1]$, with Jain fairness \cite{jain1984}. There is no mobility, packet queueing, HARQ or multi-cell interference; capacity, power and SLA targets are defined parameters. The \textbf{oracle} evaluates all 112 actions on the current epoch and returns the best reward; it is an upper bound only within this action space (tested in Section~\ref{sec:oracle}). The \emph{headroom} of a policy is
+\begin{equation}
+H = \frac{R_{\text{oracle}}-R_{\text{policy}}}{R_{\text{policy}}}.
+\end{equation}
+
+\subsection{Instance Audit and Multiplexing Generator}
+The trace is ordered in 11 contiguous runs of a single application type, so consecutive-row epochs contain one slice almost always. We generate the slice mix of each epoch as
+\begin{align}
+\epsilon_t &\sim \mathrm{Dirichlet}(\kappa\,\pi_0), \\
+\pi_t &= \varphi\,\pi_{t-1} + (1-\varphi)\,\epsilon_t, \\
+n_t &\sim \mathrm{Multinomial}(K,\pi_t),
+\end{align}
+where $\pi_0$ is the empirical slice share; users of slice $g$ are drawn uniformly from the real rows of slice $g$. $\kappa\to0$ gives one-slice-dominated epochs, $\kappa\to\infty$ a constant mix. Only the mix process is synthetic. $\varphi=0$ in all headline results.
+
+\subsection{Policies and the Floor Repair}
+The original heuristic suite converts observed slice demand shares to weights by snapping to the $1/6$ grid; a slice holding less than $1/12$ of demand snaps to weight 0 and then receives nothing, which under a strict URLLC SLA is a design defect. The \emph{floor} repair uses largest-remainder apportionment of the six grid units with at least one unit for every slice that has users. It reads only the 15-dimensional observation that the learners also read. Heuristic variants are selected on tuning seeds (100--102) disjoint from the evaluation seeds (0--4). DQN (800 episodes) and PPO (300 iterations, horizon 512) are trained with three training seeds (42--44) and evaluated on 50 episodes (5 seeds $\times$ 10) shared by all policies.
+
+\section{Reproduction Record}
+We re-ran the released project before building on it. Unit tests: with the dashboard dependencies (Streamlit, Plotly) installed, 135 passed and 3 were skipped; without them one dashboard test failed and one dashboard test file could not be collected (108 passed). The dashboard tests drive the app headlessly and do not replace manual inspection of the interface. The demand forecaster (a transformer trained on a blocked split) reproduces its reported accuracy (Table~\ref{tab:forecast}); this is one-step nowcasting on a single day with lag-1 autocorrelation of 0.95, and is not evidence of multi-day forecasting. The multiplexing map was recomputed from scratch and is identical to the shipped result. The oracle-validity stage (\texttt{verify}) \textbf{crashed in the released code} (a scalar action passed to the continuous environment) and had no shipped output; we fixed this one-line defect and ran it. The shipped DRL results for the multiplexing study were incomplete (DQN, one condition, two seeds); we ran DQN and PPO with three seeds in three conditions, and then extended the study with five further training seeds (45--49) at $\kappa{=}1$ and $\kappa{=}\infty$ ($\varphi{=}0$) and a persistent-mix condition ($\kappa{=}1$, $\varphi{=}0.9$; reactive and blind observation; seeds 42--44), plus an exhaustive evaluation of all 112 constant actions in each condition.
+\begin{table}[t]
+\caption{One-step-ahead demand forecasting (re-run of the released forecaster).}\label{tab:forecast}
+\centering\footnotesize\input{tables/forecast}
+\end{table}
+
+\section{Results}
+\subsection{The Public Trace Is the Single-Slice Corner (RQ1)}
+\begin{table}[t]
+\caption{Instance audit: how multiplexed is each condition?}\label{tab:audit}
+\centering\footnotesize\input{tables/audit}
+\end{table}
+On the real trace 98.9\% of epochs contain a single slice (Table~\ref{tab:audit}). In that regime the original heuristics are within 0.8\% of the oracle at load 1.0 (Table~\ref{tab:drl}) and the oracle is exact: the unrestricted search finds no improvement on any of 80 slots (Table~\ref{tab:verify}). The original study's conclusion that ``the problem is too easy for deep RL'' is therefore a statement about the trace, not about slicing.
+
+\subsection{Headroom Opens with Multiplexing and Mostly Closes with a Repair (RQ2)}
+\begin{table}[t]
+\caption{Oracle headroom over each heuristic by mix concentration: mean and [min, max] over 5 loads (0.5$\times$--3$\times$).}\label{tab:headroom}
+\centering\footnotesize\input{tables/headroom}
+\end{table}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/fig_headroom.png}
+\caption{Headroom grows monotonically with mix concentration for the original heuristic (band: min--max over loads) but stays near 1\% for the floor-repaired heuristic.}\label{fig:headroom}
+\end{figure}
+The original heuristic's headroom increases from about 1.7\% on the real trace to over 30\% under a constant mix (Table~\ref{tab:headroom}, Fig.~\ref{fig:headroom}). The repaired heuristic stays within 1.6\% of the oracle in all 25 mixed $\kappa\times$load cells (mean 0.5--1.0\% per $\kappa$). On the real trace both heuristics are 3.7--3.8\% below the oracle at $3\times$ load. A separate diagnostic (one pass over 700 consecutive epochs; its absolute gaps differ from Table~\ref{tab:headroom}, which uses 50 evaluation episodes) shows why: the floor heuristic matches the 112-action oracle exactly in every epoch where the capacity needed to serve all demand does not exceed $C$, and all of its gap arises in epochs where it does (42\% of epochs at $1\times$ load, 67\% at $3\times$). At least in this simulator, therefore, the large headroom is a property of the reference heuristic's defect interacting with multiplexing, and the residual opportunity for any learner is small relative to it.
+
+\subsection{Is the Oracle a Valid Bound? (RQ3a)}\label{sec:oracle}
+\begin{table}[t]
+\caption{Unrestricted per-user allocation versus the 112-action oracle (80 slots per cell; the first 24 also receive an adversarial Powell/Nelder--Mead search). Gains (\%) are relative to the oracle; Cand.\ = structured candidate set, Adv.\ = adversarial search (24 slots).}\label{tab:verify}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}\input{tables/verify}
+\end{table}
+In mixed epochs the discrete oracle is not tight (Table~\ref{tab:verify}). A structured unrestricted candidate set beats it by 0.8--1.3\% on average (0.0\% on the real trace), and the adversarial search by 2.0--3.1\% on the attacked slots, with a maximum of 9.7\%. (Attacked-slot and all-slot means are over different slot subsets and are not directly comparable.) Consequently the $\approx$1\% headroom of the floor heuristic is measured against a bound that itself understates the true optimum; we therefore measured the floor heuristic directly against the best-found bound on the same slots. In the three mixed cells it is 2.3--2.7\% below the best-found allocation over all 80 slots and 3.0--4.5\% below it on the adversarially searched slots, compared with 1.6\%, 1.3\% and 0.8\% below the discrete oracle; on the real trace the gap is 0.0\%. In the original single-slice study the same test found a mean gain of only 0.17\% over 120 slots (maximum 2.98\%) (released results).
+
+\subsection{Does DRL Capture Headroom? (RQ3b)}
+\begin{table*}[t]
+\caption{Mean episode reward at load 1.0 (RR = round-robin; DQN/PPO: mean $\pm$ SD over the number of training seeds shown; all policies on the same evaluation episodes).}\label{tab:drl}
+\centering\footnotesize\input{tables/drl}
+\end{table*}
+\begin{figure*}[t]
+\centering\includegraphics[width=0.8\textwidth]{figures/fig_policies.png}
+\caption{Reward by policy in three mixing conditions. White dots are individual training seeds (3 on the real trace, 8 at $\kappa{=}1$ and $\kappa{=}\infty$); bars show the seed mean.}\label{fig:policies}
+\end{figure*}
+DQN is below the repaired heuristic in every one of 8 training seeds at both $\kappa{=}1$ ($0.590\pm0.018$ vs.\ $0.661$) and $\kappa{=}\infty$ ($0.661\pm0.030$ vs.\ $0.706$); a one-sample $t$-test against the deterministic heuristic score gives $p<0.001$ and $p=0.004$ respectively. At $\kappa{=}1$ it is also below the original heuristic ($0.604$). PPO reaches $0.644\pm0.007$ ($\kappa{=}1$) and $0.699\pm0.017$ ($\kappa{=}\infty$), i.e.\ 97--99\% of the repaired heuristic. We evaluated all 112 constant actions on the same episodes. In all 22 PPO runs in the three mixed conditions (8, 8 and 6 runs) the PPO reward equals, to within $5\times10^{-5}$, the reward of one of the constant actions, and in none does it exceed the best constant action ($0.6466$, $0.7059$ and $0.7006$ in the three conditions). Chance agreement with a constant-action score at this tolerance is roughly 3\% per run, so 22 of 22 is not coincidence: PPO converges to a state-independent allocation, which in a stationary-mix environment is close to optimal. On the real trace PPO is below the heuristics (0.555).
+
+\begin{table*}[t]
+\caption{Persistent mix ($\kappa{=}1$, $\varphi{=}0.9$), load 1.0. ``Blind'' means the controller sees only the previous epoch; Floor+EWMA applies the floor rule to an exponentially smoothed observation. DQN/PPO: mean $\pm$ SD over 3 seeds.}\label{tab:persist}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}\input{tables/persist}
+\end{table*}
+With a persistent mix (Table~\ref{tab:persist}) the picture is unchanged. The best constant action (0.7006) is within 0.1\% of the repaired heuristic in the reactive setting, and PPO again scores exactly 0.7006 in both settings. DQN reaches $0.642\pm0.010$ (reactive) and $0.625\pm0.062$ (blind). In the blind setting, where the controller sees only the previous epoch, the best constant action exceeds both the previous-epoch floor rule (0.6939) and the EWMA-smoothed floor rule (0.6971): a simple forecast-driven heuristic did not beat a fixed allocation. These results do not show that state-dependent learning is impossible; they show that on this benchmark, at the budget used and with untuned learners, none of the learned policies is distinguishable from a static allocation, and that PPO's gain over the original heuristic is not evidence of learned control.
+
+\section{Discussion}
+\textbf{What the evidence supports.} (1) Near-oracle heuristic performance on this public trace is explained by its single-slice structure. (2) Under multiplexing, most apparent headroom disappears when the reference heuristic is repaired. (3) A learner's score should be reported next to the best constant action and the repaired heuristic, not only next to the original baselines. (4) Oracle bounds should be validated against a richer action space. \textbf{What it does not support.} It does not show that DRL is unhelpful for slicing: the environment is a single cell with no queues, mobility or interference, the mix process is synthetic with $\varphi{=}0$ (so the best constant action is nearly optimal by construction), and DRL was run in five conditions with a fixed budget and untuned learners. We tested one persistent condition ($\varphi{=}0.9$); stronger non-stationarity (regime switches, drift, multi-cell coupling) is the natural next test where state-dependent control might matter. \textbf{Alternatives and success criterion.} The comparison class is \{round-robin, original heuristic, floor heuristic, best constant action, DQN, PPO, oracle\}; ``success'' for a learner is a statistically separable margin over the floor heuristic and the best constant action at equal budget, which was not achieved.
+
+\section{Threats to Validity}
+\textbf{Construct:} reward weights, SLA targets, capacity and power are modelling choices; the application-type to slice legend is not published and is inferred. \textbf{Internal:} eight training seeds at $\varphi{=}0$ ($\kappa{=}1,\infty$) but only three on the real trace and at $\varphi{=}0.9$; DQN SD is 0.01--0.06; no hyper-parameter search for either learner in these cells; heuristic selection used disjoint tuning seeds. \textbf{External:} one day, one cell, synthetic mix, no physical layer; results are simulation results, not testbed measurements. \textbf{Oracle:} bounded by Section~\ref{sec:oracle}. \textbf{Novelty:} the claims in Section~I rest on the nine-search protocol of Section~\ref{sec:related}, which read snippets and abstracts for most hits; a systematic keyword search of IEEE Xplore, ACM DL and Scopus and a citation search for the dataset remain to be done.
+
+\section{Conclusion}
+On a public 5G slicing trace the apparent learning headroom is a function of the benchmark instance and of reference-policy quality. A one-line repair removes 92--97\% of the headroom opened by multiplexing ($\kappa{=}1$ to $\kappa{=}\infty$); the discrete oracle underestimates the true optimum in mixed epochs; and PPO's gain reduces to a constant allocation in every run tested. We recommend that learned slice schedulers be reported against an instance audit, a repaired strong baseline, a best-constant-action control and a validated bound.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

@@ -1,0 +1,1 @@
+{"mode": "final", "cell": "real_0.0", "obs": "reactive", "algo": "PPO", "seed": 55, "p1": 0.001, "p2": 0.01, "reward": 0.6042371122408933, "secs": 136.11124110221863}

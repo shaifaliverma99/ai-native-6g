@@ -1,0 +1,1 @@
+{"title": "Held-out DQN vs floor rule", "description": "DQN and floor-rule reward with 95% intervals on eval and held-out seeds.", "fixed": true, "updated": {"at": "2026-12-24T12:00:00Z", "by": "Claude"}, "source": {"kind": "file", "url": "/_blob/66f095e16c54dd8b1f11c35ef88f5a8b", "name": "heldout.csv", "format": "csv"}}

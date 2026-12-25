@@ -1,0 +1,1 @@
+{"mode": "tune", "cell": "inf_0.0", "obs": "reactive", "algo": "PPO", "seed": 2, "p1": 0.001, "p2": 0.05, "reward": 0.6712537481959616, "secs": 273.4515595436096}

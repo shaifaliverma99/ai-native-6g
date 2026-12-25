@@ -1,0 +1,1 @@
+{"title": "Scheduler headroom grid", "description": "Original vs repaired rule headroom and reward by traffic mix and load, from the project run.", "fixed": true, "updated": {"at": "2026-12-24T12:00:00Z", "by": "Claude"}, "source": {"kind": "file", "url": "/_blob/3a28823b0b8a887232ef5086c8ff483c", "name": "map.csv", "format": "csv"}}

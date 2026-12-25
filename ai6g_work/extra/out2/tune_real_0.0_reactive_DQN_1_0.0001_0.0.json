@@ -1,0 +1,1 @@
+{"mode": "tune", "cell": "real_0.0", "obs": "reactive", "algo": "DQN", "seed": 1, "p1": 0.0001, "p2": 0.0, "reward": 0.6459172624276234, "secs": 342.02223658561707}

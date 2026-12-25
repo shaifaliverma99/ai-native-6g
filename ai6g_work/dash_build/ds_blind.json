@@ -1,0 +1,1 @@
+{"title": "Blind-mode loss (from paper)", "description": "Reward lost in blind mode by rule and persistence, copied from the paper table.", "fixed": true, "updated": {"at": "2026-12-24T12:00:00Z", "by": "Claude"}, "source": {"kind": "file", "url": "/_blob/8b5732c5c2591e1761114ee8c1c7d2e7", "name": "blind.csv", "format": "csv"}}
