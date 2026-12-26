@@ -29,13 +29,13 @@
 <div class="d6">
 <h1 id="title">AI-native 6G slice scheduling: project dashboard</h1>
 <p class="sub">A fair test of simple rules versus learned schedulers (DQN, PPO) on a capacity-constrained 3-slice cell: URLLC, eMBB, mMTC. Headroom is the reward shortfall against a per-step oracle, in percent; lower is better.</p>
-<p class="lead" id="takeaway">On the real trace the original demand-proportional rule is <b data-draw="t_real" data-source="kpi" data-field="real_orig" data-row="0">—</b>% from the oracle at 1× load, but on mixed traffic it falls up to <b data-draw="t_max" data-source="kpi" data-field="max_orig" data-row="0">—</b>% short. A one-line repair (a floor for every active slice) cuts the worst case to <b data-draw="t_fl" data-source="kpi" data-field="max_floor" data-row="0">—</b>%, and a tuned DQN then adds only <b data-draw="t_dqn" data-source="kpi" data-field="dqn_gain" data-row="0">—</b> reward on held-out data.</p>
+<p class="lead" id="takeaway">On the real trace the original demand-proportional rule is <b data-draw="t_real" data-source="kpi" data-field="real_orig" data-row="0">—</b>% from the oracle at 1× load, but on mixed traffic it falls up to <b data-draw="t_max" data-source="kpi" data-field="max_orig" data-row="0">—</b>% short. A one-line repair (a floor for every active slice) cuts the worst case to <b data-draw="t_fl" data-source="kpi" data-field="max_floor" data-row="0">—</b>%, and a tuned DQN then adds only <b data-draw="t_dqn" data-source="kpi" data-field="dqn_gain" data-row="0">—</b> reward (mean over 16 training seeds).</p>
 
 <div class="kpis" id="kpis">
 <div class="card kpi" id="kpi-real"><span>Original rule, real trace, 1× load</span><b data-draw="k_real" data-source="kpi" data-field="real_orig" data-row="0">—</b><span>% headroom vs oracle</span></div>
 <div class="card kpi" id="kpi-max"><span>Original rule, worst mixed-traffic cell</span><b data-draw="k_max" data-source="kpi" data-field="max_orig" data-row="0">—</b><span>% headroom (starvation failure)</span></div>
 <div class="card kpi" id="kpi-floor"><span>Repaired (floor) rule, worst mixed cell</span><b data-draw="k_fl" data-source="kpi" data-field="max_floor" data-row="0">—</b><span>% headroom</span></div>
-<div class="card kpi" id="kpi-dqn"><span>Tuned DQN gain over floor rule (held-out, κ=1, φ=0.9)</span><b data-draw="k_dqn" data-source="kpi" data-field="dqn_gain" data-row="0">—</b><span>reward; closes <span data-draw="k_gap" data-source="kpi" data-field="dqn_gap" data-row="0">—</span>% of the gap to oracle</span></div>
+<div class="card kpi" id="kpi-dqn"><span>Tuned DQN gain over floor rule (16 training seeds, κ=1, φ=0.9)</span><b data-draw="k_dqn" data-source="kpi" data-field="dqn_gain" data-row="0">—</b><span>reward; closes <span data-draw="k_gap" data-source="kpi" data-field="dqn_gap" data-row="0">—</span>% of the gap to oracle</span></div>
 </div>
 
 <div class="grid">
@@ -56,7 +56,7 @@
 <div class="grid">
 <div class="card" id="c-dqn" data-embeddable>
 <h2>Does learning beat the repaired rule?</h2>
-<p class="sub">DQN minus floor rule on held-out seeds, with 95% interval. Right of zero means DQN is better.</p>
+<p class="sub">DQN minus floor rule, mean over 16 training seeds, with a 95% t-interval across those seeds (same evaluation episodes for every seed, so the interval reflects training-seed variation only). Right of zero means DQN is better.</p>
 <div class="ch" data-draw="dqn" data-source="heldout">—</div>
 </div>
 <div class="card" id="c-blind" data-embeddable>
@@ -70,7 +70,7 @@
 
 <div class="card" id="c-curves" style="margin-bottom:var(--cds-gap-md)" data-embeddable>
 <h2>Learning curves: DQN and PPO training reward</h2>
-<p class="sub">Mean training reward over 3 seeds (band = lowest to highest seed), by share of training done. Dashed lines are the floor rule and the oracle at 1× load, for reference. Training rewards include exploration, so they sit below a clean evaluation.</p>
+<p class="sub">Mean training reward over 16 seeds (band = lowest to highest seed), by share of training done. Dashed lines are the floor rule and the oracle at 1× load, for reference. Training rewards include exploration, so they sit below a clean evaluation.</p>
 <div class="ctl"><label for="curve-sel">Traffic mix κ</label>
 <select class="dash-select" id="curve-sel" aria-label="Learning curve traffic mix"><option value="real">real trace</option><option value="1" selected>1</option><option value="inf">∞ (balanced)</option></select></div>
 <div class="ch" data-draw="curves" data-source="curves map">—</div>
@@ -89,7 +89,7 @@
 <ul>
 <li>Single-cell simulator; the scheduler picks one of 112 actions per step (28 weight vectors × 4 disciplines), compared with a per-step oracle.</li>
 <li>Original rule rounds small demands to zero weight, which starves a slice; the repaired rule keeps a floor for every active slice.</li>
-<li>DQN and PPO are tuned with a comparable budget; gains are tested on held-out seeds and a held-out regime.</li>
+<li>DQN and PPO are tuned with a comparable budget; gains are tested over 16 training seeds and on a regime-switching condition, where DQN does not beat the repaired rule.</li>
 <li>Blind-mode loss rows are copied from the paper's table (not a raw results file).</li>
 </ul>
 </div>
@@ -101,11 +101,11 @@
 const rows=id=>{const d=dash.data(id);return d.status==='ok'?d.data:null};
 const KL={real:'real trace','0.3':'κ=0.3','1':'κ=1','3':'κ=3','10':'κ=10',inf:'κ=∞'};
 const fmt=(v,d=2)=>d3.format('.'+d+'f')(v);
-dash.calc('kpi',{title:'Headline figures',description:'Headline numbers worked out from the grid and the held-out test.',inputs:['map','heldout'],
+dash.calc('kpi',{title:'Headline figures',description:'Headline numbers worked out from the grid and the 16-seed test.',inputs:['map','heldout'],
 fn:(map,held)=>{if(!map.length||!held.length)return [];
 const mixed=map.filter(r=>r.kappa!=='real');
 const real1=map.find(r=>r.kappa==='real'&&+r.load===1);
-const h=held.find(r=>r.cell==='1_0.9'&&r.split==='heldout');
+const h=held.find(r=>r.cell==='1_0.9'&&r.split==='seeds16');
 return [{real_orig:+real1.headroom_original_pct,max_orig:d3.max(mixed,r=>+r.headroom_original_pct),max_floor:d3.max(mixed,r=>+r.headroom_floor_pct),dqn_gain:+h.diff,dqn_gap:100*h.gap_closed}];}});
 const kp=()=>{const d=dash.data('kpi');return d.status==='ok'&&d.data.length?d.data[0]:null};
 [['t_real','real_orig',2],['t_max','max_orig',1],['t_fl','max_floor',2],['t_dqn','dqn_gain',4],['k_real','real_orig',2],['k_max','max_orig',1],['k_fl','max_floor',2],['k_dqn','dqn_gain',4],['k_gap','dqn_gap',0]].forEach(([n,f,d])=>{
@@ -159,10 +159,10 @@ g.append('rect').attr('x',lw+i*cw).attr('y',24+j*ch).attr('width',cw).attr('heig
 .on('pointerleave',()=>tip.hide())})})});
 dash.draw('dqn',el=>{const h=rows('heldout');if(!h){el.textContent='—';return}
 el.replaceChildren();const NM={'real_0.0':'Real trace, φ=0','1_0.0':'κ=1, φ=0','inf_0.0':'κ=∞, φ=0','1_0.9':'κ=1, φ=0.9','regime95':'Regime switching'};
-const r=h.filter(d=>d.split==='heldout');const W=Math.max(260,el.clientWidth),rh=50,m={l:10,r:14,t:6,b:26},H=r.length*rh+m.t+m.b;
+const r=h.filter(d=>d.split==='seeds16');const W=Math.max(260,el.clientWidth),rh=50,m={l:10,r:14,t:6,b:26},H=r.length*rh+m.t+m.b;
 const lo=Math.min(-0.001,d3.min(r,d=>+d.ci_lo)),hi=d3.max(r,d=>+d.ci_hi)*1.05;
 const x=d3.scaleLinear().domain([lo,hi]).range([m.l,W-m.r]);
-const svg=d3.select(el).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','DQN minus floor-rule reward on held-out seeds with 95% intervals');
+const svg=d3.select(el).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','DQN minus floor-rule reward over 16 training seeds with 95% intervals');
 x.ticks(5).forEach(t=>{svg.append('line').attr('x1',x(t)).attr('x2',x(t)).attr('y1',m.t).attr('y2',H-m.b).style('stroke','var(--cds-chart-grid)');svg.append('text').attr('class','tk').attr('x',x(t)).attr('y',H-8).attr('text-anchor','middle').text(fmt(t,3))});
 svg.append('line').attr('x1',x(0)).attr('x2',x(0)).attr('y1',m.t).attr('y2',H-m.b).style('stroke','var(--cds-chart-reference)').attr('stroke-width',1.5);
 const tip=mkTip(el);
@@ -171,7 +171,7 @@ svg.append('text').attr('class','tk').attr('x',m.l).attr('y',m.t+i*rh+14).text(N
 svg.append('line').attr('x1',x(+d.ci_lo)).attr('x2',x(+d.ci_hi)).attr('y1',cy).attr('y2',cy).style('stroke',col).attr('stroke-width',2);
 svg.append('circle').attr('cx',x(+d.diff)).attr('cy',cy).attr('r',5).style('fill',col).style('stroke','var(--color-panel)').attr('stroke-width',2);
 svg.append('rect').attr('x',0).attr('y',m.t+i*rh).attr('width',W).attr('height',rh).attr('fill','transparent')
-.on('pointermove',()=>tip.show(x(+d.diff),cy-8,[NM[d.cell],'DQN − floor: '+fmt(+d.diff,4),'95% CI: '+fmt(+d.ci_lo,4)+' to '+fmt(+d.ci_hi,4),'Seeds above floor: '+d.seeds_above_floor+' of 8']))
+.on('pointermove',()=>tip.show(x(+d.diff),cy-8,[NM[d.cell],'DQN − floor: '+fmt(+d.diff,4),'95% CI: '+fmt(+d.ci_lo,4)+' to '+fmt(+d.ci_hi,4),'Seeds above floor: '+d.seeds_above_floor+' of 16']))
 .on('pointerleave',()=>tip.hide())})});
 dash.draw('blind',el=>{const b=rows('blind');if(!b){el.textContent='—';return}
 const k=document.getElementById('blind-sel').value;const rules=[...new Set(b.map(d=>d.rule))];const phis=sorted([...new Set(b.map(d=>+d.phi))]);
