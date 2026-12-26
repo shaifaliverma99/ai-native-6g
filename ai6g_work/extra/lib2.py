@@ -1,5 +1,5 @@
 import sys, os, pathlib, json
-ROOT=pathlib.Path('/workspace/shaifali/ai6g_work/ai-native-6g-main'); sys.path.insert(0,str(ROOT)); sys.path.insert(0,str(ROOT/'experiments')); os.chdir(ROOT)
+ROOT=pathlib.Path(__file__).resolve().parent.parent/'ai-native-6g-main'; sys.path.insert(0,str(ROOT)); sys.path.insert(0,str(ROOT/'experiments')); os.chdir(ROOT)
 import numpy as np
 import run_mux as M
 from src.sixg.mux import MuxSliceEnv
