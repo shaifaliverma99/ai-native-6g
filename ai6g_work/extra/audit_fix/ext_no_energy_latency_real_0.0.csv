@@ -1,0 +1,6 @@
+weights,cell,family,variant,reward,sla,oracle,headroom_pct
+no_energy_latency,real_0.0,hamilton,hamilton[demand]+SmallestFirst,0.5848273738198433,0.365375,0.5898932683331067,0.8662204848885802
+no_energy_latency,real_0.0,maxmin,maxmin[demand]+SmallestFirst,0.5848273738198433,0.365375,0.5898932683331067,0.8662204848885802
+no_energy_latency,real_0.0,wrr321,WRR3:2:1+SmallestFirst,0.48933953881031655,0.51665625,0.5898932683331067,20.548866696375413
+no_energy_latency,real_0.0,original,DemandProp+SmallestFirst,0.5848273738198433,0.365375,0.5898932683331067,0.8662204848885802
+no_energy_latency,real_0.0,floor,Floor[demand]+SmallestFirst,0.5854995040046216,0.36459374999999994,0.5898932683331067,0.7504300684173515
