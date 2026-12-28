@@ -1,0 +1,2 @@
+cell,variant,reward,sla,oracle,headroom_pct
+inf_0.0,SnapFloor[need]+MaxCI,0.7060060158866363,0.303625,0.7134872065620357,1.0596497065261001

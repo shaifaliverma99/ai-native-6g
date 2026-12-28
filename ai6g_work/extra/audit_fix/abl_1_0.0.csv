@@ -1,0 +1,2 @@
+cell,variant,reward,sla,oracle,headroom_pct
+1_0.0,SnapFloor[need]+SmallestFirst,0.6606264630794287,0.2865,0.665947824475487,0.8055023062886857
