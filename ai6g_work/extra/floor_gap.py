@@ -1,6 +1,7 @@
+import pathlib as _pl; _W=str(_pl.Path(__file__).resolve().parent.parent)
 """Floor heuristic vs best-found unrestricted bound (same slots/protocol as run_mux verify), per cell."""
 import sys, os, pathlib, time
-ROOT=pathlib.Path('/workspace/shaifali/ai6g_work/ai-native-6g-main'); sys.path.insert(0,str(ROOT)); sys.path.insert(0,str(ROOT/'experiments')); os.chdir(ROOT)
+ROOT=pathlib.Path(_W+'/ai-native-6g-main'); sys.path.insert(0,str(ROOT)); sys.path.insert(0,str(ROOT/'experiments')); os.chdir(ROOT)
 import numpy as np, pandas as pd
 import run_mux as M
 from scipy.optimize import minimize
@@ -33,4 +34,4 @@ for kn,load,mode,disc in cells:
         _,_,done,_=e.step(np.ones(len(d)))
         if done: e.reset()
     print(kn,load,'done',flush=True)
-    pd.DataFrame(rows).to_csv('/workspace/shaifali/ai6g_work/extra/floor_gap.csv',index=False)
+    pd.DataFrame(rows).to_csv(_W+'/extra/floor_gap.csv',index=False)

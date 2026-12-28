@@ -1,11 +1,12 @@
+import pathlib as _pl; _W=str(_pl.Path(__file__).resolve().parent.parent)
 import sys
-sys.path.insert(0,'/workspace/shaifali/ai6g_work/extra')
+sys.path.insert(0,_W+'/extra')
 from lib2 import *
 import pandas as pd
 from src.sixg import policies as P
 from src.sixg.policies_mux import full_heuristic_suite
 kn,load=sys.argv[1],float(sys.argv[2]); fn=M.env_fn(M.KAPPAS[kn],load,0.0,'reactive'); suite=full_heuristic_suite()
-ms=pd.read_csv('/workspace/shaifali/ai6g_work/ai-native-6g-main/results/mux_map_summary.csv'); ms['kappa']=ms.kappa.astype(str)
+ms=pd.read_csv(_W+'/ai-native-6g-main/results/mux_map_summary.csv'); ms['kappa']=ms.kappa.astype(str)
 row=ms[(ms.kappa==kn)&(ms.load==load)].iloc[0]
 n=len(fn().ACTIONS)*4
 rows=[]; const=[]
@@ -22,4 +23,4 @@ for nm in ('floor','orig','oracle'):
 for split in ('eval','heldout'):
     t=res[(f'c{ca}',split)].copy(); t['policy']='const'; out.append(t)
 r=pd.concat(out); r['kappa']=kn; r['load']=load; r['floor_name']=row.best_floor
-r.to_csv(f'/workspace/shaifali/ai6g_work/extra/out5/ref_{kn}_{load}.csv',index=False)
+r.to_csv(f'{_W}/extra/out5/ref_{kn}_{load}.csv',index=False)

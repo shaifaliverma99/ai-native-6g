@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /workspace/shaifali/ai6g_work/extra
+cd "$(dirname "$0")"
 # tuned configs (selected on tuning seeds 1,2 in cell 1_0.0): DQN lr=1e-4 gamma=0 ; PPO lr=1e-3 ent=0.01
 for cell_obs in "1_0.0 reactive" "inf_0.0 reactive" "1_0.9 reactive" "1_0.9 blind" "regime95 reactive" "real_0.0 reactive"; do
   set -- $cell_obs

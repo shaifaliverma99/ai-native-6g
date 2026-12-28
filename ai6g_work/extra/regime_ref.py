@@ -1,5 +1,6 @@
+import pathlib as _pl; _W=str(_pl.Path(__file__).resolve().parent.parent)
 import sys, json
-sys.path.insert(0,'/workspace/shaifali/ai6g_work/extra')
+sys.path.insert(0,_W+'/extra')
 from lib2 import *
 import pandas as pd
 from src.sixg import policies as P
@@ -10,5 +11,5 @@ bo=max(M.ORIG,key=lambda n:tune[n]); bf=max(list(floor_suite()),key=lambda n:tun
 ev=lambda p:M.episode_table(fn,p,M.EVAL_SEEDS,M.EVAL_EPISODES).reward.mean()
 n=len(fn().ACTIONS)*4; const=np.array([ev((lambda o,env=None,a=a:a)) for a in range(n)])
 res=dict(best_original=bo,best_floor=bf,round_robin=ev(suite['RoundRobin']),original=ev(suite[bo]),floor=ev(suite[bf]),oracle=ev(P.oracle_policy),best_const=float(const.max()),best_const_action=int(const.argmax()))
-np.save('/workspace/shaifali/ai6g_work/extra/const_'+CELL+'.npy',const)
-json.dump(res,open('/workspace/shaifali/ai6g_work/extra/regime_ref_'+CELL+'.json','w'),indent=1); print(res)
+np.save(_W+'/extra/const_'+CELL+'.npy',const)
+json.dump(res,open(_W+'/extra/regime_ref_'+CELL+'.json','w'),indent=1); print(res)

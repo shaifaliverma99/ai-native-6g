@@ -1,5 +1,6 @@
+import pathlib as _pl; _W=str(_pl.Path(__file__).resolve().parent.parent)
 import sys
-sys.path.insert(0,'/workspace/shaifali/ai6g_work/extra')
+sys.path.insert(0,_W+'/extra')
 from lib2 import *
 import pandas as pd
 from src.sixg import policies as P
@@ -10,8 +11,8 @@ rng=np.random.default_rng(0); mask=rng.random(len(M.DF))<0.7; DA=M.DF[mask].rese
 mk=lambda df:(lambda: MuxSliceEnv(df,kappa=k,phi=phi,load_factor=1.0,disciplines=4,observable='reactive'))
 fb=mk(DB); suite=full_heuristic_suite()
 fl={'1_0.0':'Floor[need]+SmallestFirst','inf_0.0':'Floor[demand]+MaxCI','1_0.9':'Floor[need]+SmallestFirst'}[cell]
-ca=int(np.load(f'/workspace/shaifali/ai6g_work/extra/const_{cell}.npy').argmax())
+ca=int(np.load(f'{_W}/extra/const_{cell}.npy').argmax())
 rows=[]
 for nm,p in {'floor':suite[fl],'oracle':P.oracle_policy,'const':(lambda o,env=None,a=ca:a)}.items():
     t=M.episode_table(fb,p,M.EVAL_SEEDS,10); t['who']=nm; t['cell']=cell; rows.append(t)
-pd.concat(rows).to_csv(f'/workspace/shaifali/ai6g_work/extra/out4/ref_{cell}.csv',index=False)
+pd.concat(rows).to_csv(f'{_W}/extra/out4/ref_{cell}.csv',index=False)

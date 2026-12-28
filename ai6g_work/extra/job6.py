@@ -1,6 +1,7 @@
+import pathlib as _pl; _W=str(_pl.Path(__file__).resolve().parent.parent)
 """Mechanism: log per-epoch actions of tuned DQN vs floor vs oracle. args: cell seed"""
 import sys
-sys.path.insert(0,'/workspace/shaifali/ai6g_work/extra')
+sys.path.insert(0,_W+'/extra')
 from lib2 import *
 import torch, pandas as pd; torch.set_num_threads(1)
 from src.sixg.agents import train_dqn
@@ -22,4 +23,4 @@ for s in M.EVAL_SEEDS:
                              disc_dqn=dd,disc_floor=df_,disc_or=do,w_dqn=tuple(np.round(wd,3)),w_floor=tuple(np.round(wf,3)),w_or=tuple(np.round(wo,3))))
             o,r,done,info=env.step(ad)
             if done: break
-pd.DataFrame(rows).to_csv(f'/workspace/shaifali/ai6g_work/extra/out6/mech_{cell}_{seed}.csv',index=False)
+pd.DataFrame(rows).to_csv(f'{_W}/extra/out6/mech_{cell}_{seed}.csv',index=False)

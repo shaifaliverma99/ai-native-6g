@@ -1,5 +1,6 @@
+import pathlib as _pl; _W=str(_pl.Path(__file__).resolve().parent.parent)
 import sys, itertools
-sys.path.insert(0,'/workspace/shaifali/ai6g_work/extra')
+sys.path.insert(0,_W+'/extra')
 from lib2 import *
 import pandas as pd
 from src.sixg.policies_mux import floor_apportion, UNITS, _action_index
@@ -21,4 +22,4 @@ res.sort(reverse=True); t,mode,theta,A,B=res[0]; print(cell,'best on tuning seed
 rows=[]
 for split,seeds in (('eval',M.EVAL_SEEDS),('heldout',[200,201,202,203,204])):
     x=M.episode_table(fn,make(mode,theta,A,B),seeds,10); x['split']=split; x['policy']='adapt'; rows.append(x)
-r=pd.concat(rows); r['cell']=cell; r['cfg']=f'{mode},theta={theta},A={A},B={B}'; r.to_csv(f'/workspace/shaifali/ai6g_work/extra/out5/adapt_{cell}.csv',index=False)
+r=pd.concat(rows); r['cell']=cell; r['cfg']=f'{mode},theta={theta},A={A},B={B}'; r.to_csv(f'{_W}/extra/out5/adapt_{cell}.csv',index=False)

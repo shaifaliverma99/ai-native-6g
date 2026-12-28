@@ -1,5 +1,6 @@
+import pathlib as _pl; _W=str(_pl.Path(__file__).resolve().parent.parent)
 import sys
-sys.path.insert(0,'/workspace/shaifali/ai6g_work/extra')
+sys.path.insert(0,_W+'/extra')
 from lib2 import *
 import torch, pandas as pd; torch.set_num_threads(1)
 from src.sixg.agents import train_dqn
@@ -10,4 +11,4 @@ mk=lambda df:(lambda: MuxSliceEnv(df,kappa=k,phi=phi,load_factor=1.0,disciplines
 fa,fb=mk(DA),mk(DB)
 ag,h,dt=train_dqn(fa(),device='cpu',seed=seed,episodes=800,eps1=0.02,lr=1e-4,gamma=0.0)
 t=M.episode_table(fb,ag.policy(),M.EVAL_SEEDS,10); t['who']='dqn_tuned'; t['seed_train']=seed; t['cell']=cell
-t.to_csv(f'/workspace/shaifali/ai6g_work/extra/out4/dqn_{cell}_{seed}.csv',index=False)
+t.to_csv(f'{_W}/extra/out4/dqn_{cell}_{seed}.csv',index=False)

@@ -1,5 +1,6 @@
+import pathlib as _pl; _W=str(_pl.Path(__file__).resolve().parent.parent)
 import sys, os, pathlib
-ROOT=pathlib.Path('/workspace/shaifali/ai6g_work/ai-native-6g-main'); sys.path.insert(0,str(ROOT)); sys.path.insert(0,str(ROOT/'experiments')); os.chdir(ROOT)
+ROOT=pathlib.Path(_W+'/ai-native-6g-main'); sys.path.insert(0,str(ROOT)); sys.path.insert(0,str(ROOT/'experiments')); os.chdir(ROOT)
 import numpy as np, pandas as pd
 import run_mux as M
 from src.sixg.policies_mux import make_floor, reward_vector
