@@ -2,7 +2,7 @@
 \usepackage{cite,amsmath,amssymb,graphicx,booktabs,array,url}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,patterns,shapes.geometric,calc}
-\usepackage[hidelinks]{hyperref}
+\usepackage[hidelinks,pdftitle={A Fair Test of Simple Rules and Learning for 6G Slice Scheduling},pdfauthor={Shaifali Verma, Shailendra Narayan Singh},pdfkeywords={6G, network slicing, oracle bound, resource scheduling}]{hyperref}
 \begin{document}
 \title{A Fair Test of Simple Rules and Learning for 6G Slice Scheduling}
 \author{\IEEEauthorblockN{Shaifali Verma}
@@ -13,7 +13,7 @@
 \maketitle
 
 \begin{abstract}
-A simple rule that shares capacity in proportion to demand looks hard to beat on a public 5G slicing dataset: it ends within 0.81\% of a per-step oracle, the best choice available at each step. We ask whether that still holds when slices really compete for capacity. The trace turns out to rarely force such competition, since 98.9\% of its scheduling steps have only one active slice. So we keep the real user rows and change only the slice mix. Once slices compete, the oracle beats the original rule by 4.3\% to 40.7\%. The cause is a design flaw: the rule rounds small shares down to zero, so small slices get nothing. A one-line repair keeps the gap at 1.54\% or less in every mixed condition, which means the simple rule is near-optimal only after it is repaired. The oracle is not perfect either, because a wider search beats it by 0.8\% to 1.3\% on average. Finally, a DQN with discount zero beats the repaired rule by only 0.4\% to 0.8\% in four of five conditions, and PPO does not beat it at all. Other simple rules that round shares also starve small slices, and the findings hold under five reward weightings. All results come from simulation on one augmented dataset.
+A simple rule that shares capacity in proportion to demand looks hard to beat on a public 5G slicing dataset: it ends within 0.81\% of a per-step oracle, the best choice available at each step. We ask whether that still holds when slices really compete for capacity. The trace turns out to rarely force such competition, since 98.9\% of its scheduling steps have only one active slice. So we keep the real user rows and change only the slice mix. Once slices compete, the oracle beats the original rule by 4.3\% to 40.7\%. The cause is a design flaw: the rule rounds small shares down to zero, so small slices get nothing. A one-line repair keeps the gap at 1.54\% or less in every mixed condition, which means the simple rule is near-optimal only after it is repaired. The oracle is not perfect either, because a wider search beats it by 0.8\% to 1.3\% on average. Finally, a deep Q-network (DQN) with discount zero beats the repaired rule by only 0.4\% to 0.8\% in four of five conditions, and proximal policy optimization (PPO) does not beat it at all. Other simple rules that round shares also starve small slices, and the findings hold under five reward weightings. All results come from simulation on one augmented dataset.
 \end{abstract}
 \begin{IEEEkeywords}
 6G, evaluation, network slicing, oracle bound, resource scheduling, traffic multiplexing
