@@ -1,0 +1,255 @@
+\documentclass[conference,a4paper,10pt]{IEEEtran}
+\usepackage{cite,amsmath,amssymb,graphicx,booktabs,array,url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,patterns,shapes.geometric,calc}
+\usepackage[hidelinks]{hyperref}
+\begin{document}
+\title{A Fair Test of Simple Rules and Learning for 6G Slice Scheduling}
+\author{\IEEEauthorblockN{Shaifali Verma}
+\IEEEauthorblockA{Dept.\ of Computer Science and Engineering\\Graphic Era (Deemed to be) University, Dehradun, India\\shaifaliverma1052@gmail.com}
+\and
+\IEEEauthorblockN{Shailendra Narayan Singh}
+\IEEEauthorblockA{Dept.\ of Computer Science and Engineering\\Graphic Era (Deemed to be) University, Dehradun, India\\sns2033@gmail.com}}
+\maketitle
+
+\begin{abstract}
+A simple rule that shares capacity in proportion to demand looks hard to beat on a public 5G slicing dataset: it ends within 0.81\% of a per-step oracle, the best choice available at each step. We ask whether that still holds when slices really compete for capacity. The trace turns out to rarely force such competition, since 98.9\% of its scheduling steps have only one active slice. So we keep the real user rows and change only the slice mix. Once slices compete, the oracle beats the original rule by 4.3\% to 40.7\%. The cause is a design flaw: the rule rounds small shares down to zero, so small slices get nothing. A one-line repair keeps the gap at 1.54\% or less in every mixed condition, which means the simple rule is near-optimal only after it is repaired. The oracle is not perfect either, because a wider search beats it by 0.8\% to 1.3\% on average. Finally, a DQN with discount zero beats the repaired rule by only 0.4\% to 0.8\% in four of five conditions, and PPO does not beat it at all. Other simple rules that round shares also starve small slices, and the findings hold under five reward weightings. All results come from simulation on one augmented dataset.
+\end{abstract}
+\begin{IEEEkeywords}
+6G, evaluation, network slicing, oracle bound, resource scheduling, traffic multiplexing
+\end{IEEEkeywords}
+
+\section{Introduction}
+Network slicing lets one radio cell serve several kinds of traffic at once: low-latency control (URLLC), high-rate video (eMBB) and large numbers of small sensors (mMTC). A scheduler decides, window by window, how much capacity each slice gets, and many recent papers train deep reinforcement learning (DRL) agents to make that decision. One survey gathers much of this work \cite{hurtado2022}.
+
+We use a public 5G slicing dataset~\cite{zenodo5g}, which its record describes as augmented and preprocessed, so we call it a trace only for brevity, and score every method against a per-step oracle, which tries all allowed actions at each step and keeps the best. On the trace as stored, a simple demand-proportional rule gets within 0.81\% of this oracle. That sounds like good news for simple rules, but it may say more about the data than about the rule.
+
+This raises two questions. Does ``a simple rule is enough'' still hold when slices really compete? And where could learning still help? We make three modest contributions. First, we audit how much competition between slices the trace contains. Second, we run a controlled test that changes only the slice mix and keeps every user real. Third, we map the gap to the oracle over six mixes and five loads, and trace that gap back to the rule itself. Closely related evaluations that find simple heuristics matching published RL methods exist for optical networks~\cite{doherty2025hype}. As far as we know, none puts a data audit and a rule audit together for slice scheduling, although our literature search was limited. We do not propose a new learning algorithm.
+
+\section{Related Work}
+We start with work on slicing itself. Hurtado S\'anchez et al.\ review DRL methods for slicing, and Koo et al.\ apply DRL to slicing under changing traffic \cite{koo2019slicing}. DeepCog takes a different route and uses deep learning to predict how much capacity each slice will need \cite{bega2019deepcog}. For our own learners we use DQN \cite{mnih2015} and PPO \cite{schulman2017}.
+
+Two other bodies of work shaped how we test. The first is about the choice of test cases. Smith-Miles et al.\ argue that an algorithm should be judged on many kinds of instances and not on a single data set \cite{smithmiles2014instance}, and our trace audit applies that idea to one trace. The second is about baselines, random seeds and careful evaluation. Henderson et al.\ show how much these matter in deep RL \cite{henderson2018}, and Agarwal et al.\ recommend reporting intervals when only a few runs are available \cite{agarwal2021precipice}. Dulac-Arnold et al.\ list what makes RL hard to use in real systems \cite{dulacarnold2021challenges}. Pensieve, which learns to choose video bitrates \cite{mao2017pensieve}, and Decima, which learns to schedule jobs on clusters \cite{mao2019decima}, show learned controllers outside slicing, and a year-long randomised study on a live video service found that simple schemes were hard to beat \cite{yan2020puffer}. Closest to our thesis, Doherty et al.\ recreate five published RL studies for optical networks and report that simple heuristics often match or beat them, and they bound the remaining headroom \cite{doherty2025hype}; theirs is a preprint in a different domain and has no data audit. Last, Elmachtoub and Grigas train a predictor for the very decision it feeds \cite{elmachtoub2022spo}, and Wilder et al.\ extend that idea to combinatorial problems \cite{wilder2019melding}. This idea is relevant to our timing experiment, where forecasting feeds a capacity decision.
+
+\begin{table}[t]
+\caption{How this study differs from the usual evaluation of learned slice schedulers.}\label{tab:pos}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.25\columnwidth}p{0.3\columnwidth}p{0.33\columnwidth}}\toprule
+Question & Common practice & This study\\\midrule
+Test data & One trace, as stored & Trace audited, then mix controlled\\
+Reference rule & Original, as written & Original and repaired\\
+Bound & Often none & Per-step oracle\\
+Learner setup & Defaults & Tuned on separate seeds\\
+Baselines & One reference rule & Original, repaired and other rounding rules\\\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:pos} is how we read the papers we found, not a claim about every earlier paper; our search was limited. Much of that work asks how to build a better learner. We ask first whether the test is fair, since auditing the data and adding a repaired rule cost little yet change how a gain should be read.
+
+\section{Problem and Method}
+\subsection{Simulator}
+The setting is a single cell with fixed capacity and three slices. One decision step is an \emph{epoch} with 20 users, and an \emph{episode} is 64 epochs. At each epoch the controller picks one of 112 actions, and each action pairs one of 28 slice-weight vectors (shares on a 1/6 grid) with one of four ways of serving users inside a slice: proportional fair, max C/I, coverage or smallest first. The reward blends throughput, QoS, fairness, energy efficiency, latency and waste. We leave out mobility, queues and interference from other cells.
+
+The \emph{oracle} tries all 112 actions on the current epoch and keeps the one with the best reward. Because it needs a model of the epoch, it works as a bound and not as a policy anyone could deploy. \emph{Headroom} then measures how far a policy is below the oracle: $H=100\,(R_\text{oracle}/R_\text{policy}-1)$.
+
+\subsection{Why a small slice can be starved}
+To see why a small slice can be starved, take an invented example that is not from the data (Fig.~\ref{fig:example}). Say the demand shares are 0.55, 0.41 and 0.04. The original rule rounds each share to a multiple of 1/6, so the third slice ends up with weight zero and gets no capacity. If that slice carries URLLC traffic, every one of its users misses the deadline. The repaired rule avoids this: it first gives each active slice one sixth and then divides the rest by need.
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{\begin{tikzpicture}[x=0.5cm,y=0.5cm]
+\foreach \lab/\a/\b/\c/\yy in {Demand/0.55/0.41/0.04/2.4,Original/0.5/0.5/0/1.2,Repaired/0.5/0.333/0.167/0}{
+ \node[font=\scriptsize,anchor=east] at (-0.1,\yy+0.35) {\lab};
+ \draw[fill=blue!25] (0,\yy) rectangle ({\a*14},{\yy+0.7});
+ \draw[pattern=north east lines,pattern color=green!50!black] ({\a*14},\yy) rectangle ({(\a+\b)*14},{\yy+0.7});
+ \draw[fill=red!70!black] ({(\a+\b)*14},\yy) rectangle ({(\a+\b+\c)*14},{\yy+0.7});}
+\node[font=\tiny,anchor=west] at (14.2,2.75) {slice 3 = 4\%};
+\node[font=\tiny,anchor=west] at (14.2,1.55) {slice 3 = 0};
+\node[font=\tiny,anchor=west] at (14.2,0.35) {slice 3 = 1/6};
+\end{tikzpicture}}
+\caption{Invented example of the starvation effect. Bars split capacity among slices 1 (blue), 2 (hatched green) and 3 (red). The original rule rounds the small third slice to zero. The repaired rule keeps one sixth for it.}\label{fig:example}
+\end{figure}
+
+\subsection{Controlled multiplexing}
+To make slices compete, we keep the real user rows and generate only the slice mix of each epoch. Shares come from a Dirichlet distribution with parameter $\kappa\pi_0$, where $\pi_0$ is the real overall slice share, and we smooth them over time with a persistence factor $\varphi$: $\pi_t=\varphi\pi_{t-1}+(1-\varphi)\epsilon_t$. Small $\kappa$ gives bursty mixes and large $\kappa$ gives smooth ones, and the real trace sits at the far end of that range. The users of each slice are then drawn from the real rows of that slice (Fig.~\ref{fig:flow}). The public trace itself is stored as 11 long runs, each from a single application, so consecutive epochs almost always contain one slice.
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.97\textwidth}{!}{\begin{tikzpicture}[node distance=11mm,>={Stealth[length=2mm]},
+ b/.style={draw,rounded corners=1pt,fill=blue!10,align=center,minimum height=11mm,minimum width=24mm,font=\small},
+ l/.style={font=\scriptsize,midway,above}]
+\node[b] (a) {Real trace\\rows};
+\node[b,right=of a] (b) {Choose slice\\mix $(\kappa,\varphi)$};
+\node[b,right=of b] (c) {Build 20-user\\epoch};
+\node[b,right=of c] (d) {Controller picks\\weights + discipline};
+\node[b,right=of d] (e) {Allocator};
+\node[b,right=of e] (f) {Reward};
+\node[b,fill=orange!20,below=9mm of c,minimum width=40mm] (o) {Oracle bound\\(best of 112 actions)};
+\node[b,fill=green!20,right=of o,minimum width=24mm,xshift=50mm] (g) {Headroom $H$\\= oracle vs.\ policy};
+\draw[->] (a)--(b) node[l]{users};
+\draw[->] (b)--(c) node[l]{$\pi_t$};
+\draw[->] (c)--(d) node[l]{state};
+\draw[->] (d)--(e) node[l]{action};
+\draw[->] (e)--(f) node[l]{service};
+\draw[->] (c)--(o) node[l,left,above=0pt,xshift=-3mm]{same epoch};
+\draw[->,dashed] (o)--(g);
+\draw[->,dashed] (f.south)|-(g.east) node[l,pos=0.25,right]{policy reward};
+\end{tikzpicture}}
+\caption{Evaluation method. Only the slice mix is generated. The oracle and every controller see the same epoch, so each gap is paired.}\label{fig:flow}
+\end{figure*}
+
+\subsection{Observation and reward}
+Every controller reads the same 15 numbers about the epoch, such as the demand per slice and the average channel quality. Each reward term is scaled to the range 0 to 1 before it is weighted, and fairness uses Jain's index \cite{jain1984}. We chose the weights ourselves, so a different weighting could change which rule looks best; we test four other weightings for the rules in the subsection on other rules, but not for the learners.
+
+\subsection{Controllers}
+We compare five controllers. \textbf{Round-robin} simply gives each slice an equal share. The \textbf{original rule} turns each slice's share of demand into a weight and rounds it to the 1/6 grid, so any slice below 1/12 of the demand gets weight zero and nothing at all. The \textbf{repaired rule} guarantees every active slice at least 1/6 of capacity and divides the remainder by need. We wrote this repair \emph{after} the original rule failed, so it was not planned in advance. Each rule has a few variants, and we chose the best one on tuning seeds kept apart from the evaluation seeds. \textbf{DQN} and \textbf{PPO} are the two standard learners. The regime-switching mix keeps one dominant slice with share 0.95 and moves to another slice with probability 0.1 per epoch.
+
+\section{Experimental Setup}
+Our experiments cover 30 conditions: six mixes (real and $\kappa\in\{0.3,1,3,10,\infty\}$) and five loads ($0.5\times$ to $3\times$ normal demand). Each condition has 5 evaluation seeds with 10 paired episodes each. The map and the tables of rules are single runs of that size, so they carry no interval, and gaps of about half a percentage point between them should not be read as differences. Intervals are given only for learner-minus-rule differences. For the 16-seed results they are 95\% $t$-intervals across training seeds, and for the held-out seeds they come from a bootstrap that resamples training seeds and evaluation-seed blocks, never single episodes. All controllers share one capacity model, and the oracle runs on the exact epochs the controller sees, so every gap is a paired difference and we never compare numbers from different random draws. For each condition, the best variant of the original and the repaired rule is picked on tuning seeds and then reported on the evaluation seeds. The learners are not tuned on the evaluation seeds either, and training uses its own seeds.
+
+We also run a \emph{blind} mode, in which capacity must be fixed before the epoch is seen, so the controller knows only the past. Here the persistence $\varphi$ sets how predictable the mix is.
+
+\begin{table}[t]
+\caption{Experimental settings.}\label{tab:set}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{ll}\toprule
+Item & Setting\\\midrule
+Users per epoch; epochs per episode & 20; 64\\
+Actions & 28 weights $\times$ 4 disciplines = 112\\
+Mix levels $\kappa$ & real, 0.3, 1, 3, 10, $\infty$\\
+Loads & 0.5, 1, 1.5, 2, 3 $\times$ nominal\\
+Evaluation & 5 seeds $\times$ 10 paired episodes\\
+Tuning seeds (rule variants) & separate from evaluation\\
+Default DQN & lr $10^{-3}$, $\gamma=0.95$, 800 episodes\\
+Intervals & learner gaps only (see text)\\\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Reproduction check}
+Before running anything, we checked the simulator code. Its unit tests pass (135 passed, 3 skipped, once the dashboard libraries are installed), and we recomputed every headroom, SLA and blind-mode number in this paper from the stored per-episode result files. One stage, the continuous-allocation check that tests the oracle, crashed in the code we started with because it passed a single number where a vector was needed. We fixed that one line.
+
+\section{Results}
+\subsection{The trace audit}
+We start with the audit. Table~\ref{tab:audit} shows how much competition each condition holds. On the real trace, 779 of 788 epochs (98.9\%) have a single active slice, and the mix entropy is 0.006, where 0 means one slice and 1 means a balanced mix. So a finding that a simple rule is near-optimal on this trace was tested almost entirely on single-slice epochs.
+\begin{table}[t]
+\caption{Audit: share of epochs with one active slice, and normalised mix entropy.}\label{tab:audit}
+\centering\footnotesize
+\begin{tabular}{lcccccc}\toprule
+Mix $\kappa$ & real & 0.3 & 1 & 3 & 10 & $\infty$\\\midrule
+One slice (\%) & 98.9 & 52.4 & 17.5 & 2.0 & 0.04 & 0.0\\
+Entropy & 0.006 & 0.21 & 0.45 & 0.69 & 0.84 & 0.92\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The headroom map}
+Fig.~\ref{fig:heat}(a) gives the headroom of the original rule: 0.81\% on the real trace at normal load, but 4.3\% to 40.7\% once we change the mix. At $1\times$ load it is 4.6\% ($\kappa=0.3$), 10.3\% ($\kappa=1$) and 28.0\% ($\kappa=\infty$). The smoother and more balanced the mix, the larger the headroom, because more slices are active together.
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}{0.47\textwidth}\centering\resizebox{\linewidth}{!}{\input{heat_orig.tex}}\\(a) original rule\end{minipage}\hfill
+\begin{minipage}{0.47\textwidth}\centering\resizebox{\linewidth}{!}{\input{heat_fix.tex}}\\(b) repaired rule\end{minipage}
+\caption{Headroom (\%) over the 112-action oracle, per mix $\kappa$ (rows) and load (columns). Darker blue means more headroom; both panels use the same scale. Numbers are printed in each cell.}\label{fig:heat}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Headroom and SLA violation rate at $1\times$ load, per mix $\kappa$. ``Repaired'' is the repaired rule.}\label{tab:res}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}\input{tab_res.tex}
+\end{table}
+\subsection{The cause is the rule}
+The original rule rounds shares to a 1/6 grid, so a slice with under 1/12 of the demand gets weight zero and is starved. At $\kappa=\infty$ its SLA violation rate is 55.7\%, against 26.6\% for the oracle. Table~\ref{tab:res} and Fig.~\ref{fig:sla} show that violations of the original rule grow with $\kappa$, from 33.4\% at 0.3 (36.5\% on the real trace). At $1\times$ load the repaired rule stays within 3.8 points of the oracle (the largest gap is at $\kappa=\infty$), and in all 30 conditions within 4.2 points, so the gap comes from the rule and not from a hard part of the problem. We did not isolate the causes one by one, for instance by turning off only the 1/12 rounding, because the repair changes the rounding and the sharing together.
+
+\begin{figure}[t]
+\centering\resizebox{\columnwidth}{!}{\input{sla.tex}}
+\caption{SLA violation rate at $1\times$ load for the original rule, the repaired rule and the oracle. The original rule gets worse as the mix grows smoother. The repaired rule tracks the oracle.}\label{fig:sla}
+\end{figure}
+\subsection{The repair}
+The repair is one line: give every active slice at least 1/6 of capacity and share the rest by need. Fig.~\ref{fig:heat}(b) shows its effect. Headroom is never above 1.54\% in a mixed condition, with a mean of 0.84\%. Both panels use the same colour scale, so the lighter cells in (b) show what the repair achieves. On the real trace the repaired rule is 0.68\% from the oracle at $1\times$ load and 3.7\% at $3\times$ load, and we did not study why. The claim that simple rules are near-optimal therefore survives mixing only when the rule is repaired, and a learner that beats just the original rule is beating a weak reference.
+
+\subsection{Other simple rules and other reward weights}
+Is the repair special, or would any textbook rule do? We tested three more rules in the same simulator, each with its best serving discipline chosen on the tuning seeds (Table~\ref{tab:other}). Largest-remainder rounding of the demand or need shares without a floor, and max-min sharing followed by the same rounding, both starve small slices and stay 8\% to 22\% from the oracle in mixed conditions; the two gave identical results. A fixed 3:2:1 weighted round-robin never starves a slice but ignores demand, and is 20.1\% from the oracle on the real trace. Only the floor removes the failure. We then reran the original and repaired rules under four other reward weightings (double weight on QoS, throughput or fairness, and no energy or latency term). The repaired rule stays between 0.1\% and 1.7\% from the oracle in all four cells under all five weightings, and the original rule between 0.2\% and 34.4\%, so the conclusion about the rules does not depend on our weights. We also trained the tuned DQN (8 seeds) and scored it under the same four weightings and four conditions. It beats the repaired rule in all 8 seeds in 15 of 16 cases (+0.0017 to +0.0120 reward), within 0.47\% of the oracle; in the other (real trace, double QoS) it ties ($-0.0003$).
+\begin{table}[t]
+\caption{Headroom (\%) at $1\times$ load, best variant of each rule chosen on tuning seeds. LR/MM: largest-remainder rounding or max-min sharing, no floor. WRR: weighted round-robin 3:2:1.}\label{tab:other}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}\toprule
+Condition & Orig. & LR/MM & WRR & Repaired\\\midrule
+real trace & 0.81 & 0.81 & 20.1 & 0.68\\
+$\kappa=1$ & 10.3 & 8.1 & 9.8 & 0.75\\
+$\kappa=\infty$ & 28.0 & 21.8 & 7.0 & 1.06\\
+$\kappa=1,\varphi=0.9$ & 24.7 & 19.6 & 6.9 & 1.10\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sensitivity to load}
+Fig.~\ref{fig:heat} also shows the effect of load. For the original rule, headroom climbs with $\kappa$ and peaks at $3\times$ load (40.7\% at $\kappa=\infty$). For the repaired rule it stays between 0.00\% and 1.54\% in all mixed cells. On the real trace the repaired rule is 0.06\% from the oracle at $0.5\times$ load and 3.7\% at $3\times$ load. The subsection ``What the DQN learned'' tests one explanation, that the oracle gains by changing how it serves users from epoch to epoch.
+
+\subsection{Information timing (partial)}
+Next we turn to timing. In blind mode the controller sets capacity before it sees the epoch. We tested three blind rules, each chosen on tuning seeds: the repaired rule fed with the previous epoch's demand, the same rule fed with a smoothed demand estimate, and the best single fixed action. Table~\ref{tab:blind} gives their loss relative to the reactive reward of the repaired rule. The previous-epoch rule loses 28.9\% when the mix is redrawn every epoch ($\varphi=0$) and 1.0\% at $\varphi=0.9$, but its loss rises again to 2.4\% at $\varphi=0.99$. A possible reason, untested, is that users are redrawn each epoch, so one epoch's demand is a noisy guide; the smoothed rule loses only 0.9\% there. The large loss at $\varphi=0$ therefore belongs to the previous-epoch rule and not to blindness itself: the best fixed action loses 2.2\% there and at most 0.5\% at the other values. At $\kappa=10$ all three rules lose 2.5\% or less, and the best fixed action loses at most 0.1\%. In our simulator, the room for a mix forecaster above a fixed action is small. A side check agrees: a logistic-regression classifier that predicts from the last three epochs whether the original rule will starve a slice next reaches a balanced accuracy of only 0.47 to 0.51 when the mix is redrawn every epoch, and 0.56 to 0.71 at $\varphi=0.9$, against 0.51 to 0.63 for repeating the previous flag (one split, no tuning).
+\begin{table}[t]
+\caption{Loss of three blind rules, relative to the reactive reward of the repaired rule, by mix persistence, for two mixes. Each rule was chosen on tuning seeds.}\label{tab:blind}
+\centering\footnotesize
+\begin{tabular}{lcccc}\toprule
+Loss (\%) & $\varphi=0$ & 0.5 & 0.9 & 0.99\\\midrule
+\multicolumn{5}{l}{$\kappa=1$}\\
+Previous demand & 28.9 & 3.8 & 1.0 & 2.4\\
+Smoothed demand & 7.2 & 1.7 & 0.6 & 0.9\\
+Best fixed action & 2.2 & 0.3 & 0.1 & 0.5\\\midrule
+\multicolumn{5}{l}{$\kappa=10$}\\
+Previous demand & 2.5 & 0.8 & 0.6 & 0.8\\
+Smoothed demand & 0.5 & 0.4 & 0.4 & 0.4\\
+Best fixed action & 0.1 & 0.0 & 0.0 & 0.0\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Learning results}
+Now we turn to learning. We trained DQN and PPO with 16 training seeds (42 to 57) and tested them at $1\times$ load on evaluation seeds 0 to 4 (Table~\ref{tab:drl}). A second test uses held-out seeds 200 to 204 and 8 training seeds, and we name the split wherever it matters. With default settings, DQN ($\gamma=0.95$) falls below the repaired rule in every condition; at $\kappa=1$ it scores 0.587, which is even lower than the original rule's 0.604. Default PPO often locks onto one constant action: across 126 PPO runs (default and tuned, reactive and blind), 82 matched the reward of a single fixed action out of the 112 to within $10^{-4}$, and none of the 126 beat the repaired rule.
+
+We tuned each learner on a $3\times3$ grid in the $\kappa=1$ condition, using seeds that differ from the final training and evaluation seeds. For DQN the best setting was $\gamma=0$ with a learning rate of $10^{-4}$ (tuning reward 0.669, against 0.612 for the default; the three learning rates tried at $\gamma=0$ scored 0.668 to 0.669, so the gain comes from $\gamma=0$ and not from the rate). With this setting the tuned DQN beats the repaired rule in all 16 training seeds in four of five conditions. On evaluation seeds 0 to 4 the gain is +0.0024 to +0.0052 reward (0.4\% to 0.8\%), with 95\% $t$-intervals across the 16 training seeds above zero, and it closes 49\% to 90\% of the remaining gap to the oracle. These intervals reflect training-seed variation only, since every seed is scored on the same episodes. On the held-out seeds (8 training seeds) the gain is +0.0028 to +0.0057 with bootstrap intervals above zero, closing 53\% to 87\% of the gap. A third test on unseen dataset rows shows the same sign and size (+0.0026 to +0.0051, 8 of 8 seeds). In the regime-switching mix the tuned DQN does not beat the repaired rule (difference $-0.0002$; it is above the rule in only 4 of 16 seeds), and tuned PPO beats it nowhere.
+
+These gains are small and depend on load. On the held-out seeds, at $0.5\times$ load there is almost nothing to win, since the repaired rule is already within 0.0011 of the oracle. On the held-out seeds, at $3\times$ load the gain is zero for $\kappa=\infty$ (only 4 of 8 seeds beat the repaired rule). Because our main tuning used one condition ($\kappa=1$), we reran the same grid on the same tuning seeds for the real trace, $\kappa=\infty$ and the regime-switching mix. Three of the six learner-condition pairs picked the same setting, and for the other three we retrained 8 seeds: tuned DQN on the real trace scores 0.6343 (before 0.6342; rule 0.6304), tuned PPO at $\kappa=\infty$ 0.6896 (before 0.7051; rule 0.7060), and tuned DQN in the regime mix 0.6570 (before 0.6576; rule 0.6578). No verdict changes. A bigger grid might do better, and the rule variants had a similar budget (8 variants). As we wrote the repaired rule after seeing the failure, we read this as a small, real but fragile margin, not a victory for DRL.
+
+\subsection{What the DQN learned}
+Where does the DQN's small gain come from? We logged the actions of the tuned DQN, the repaired rule and the oracle over all 8 training seeds. The repaired rule serves users in one fixed way for the entire run, while the DQN changes its way of serving from epoch to epoch. It gains only in epochs where demand is above capacity (38\% to 66\% of epochs), by +0.005 to +0.010 reward, and elsewhere its mean reward stays within 0.0005 of the rule's. Between 96\% and 106\% of its gain comes from epochs where its serving discipline differs from the rule's.
+
+That suggests a simple test. We wrote a rule with two settings: serve users one way (A) when demand is above a threshold, and another way (B) when it is not. The threshold and both ways were chosen on the tuning seeds. On unseen seeds this rule beats the repaired rule by +0.0022 to +0.0046 and closes 40\% to 76\% of the gap to the oracle, while the DQN closes 53\% to 87\% (Table~\ref{tab:adapt}). The DQN still edges out the rule by +0.0004 to +0.0011 (8 of 8 seeds, intervals above zero). So most of what the DQN learned can be reached without learning, and the DQN adds only a small extra. Because we wrote this rule after studying the DQN's actions, it explains the result but is not an independent baseline.
+\begin{table}[t]
+\caption{Gap to the oracle closed (\%) by the two-parameter rule and by the tuned DQN, on unseen seeds, relative to the repaired rule. Last column: reward difference between DQN and the rule.}\label{tab:adapt}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}\toprule
+Condition & Rule & DQN & DQN $-$ rule\\\midrule
+real trace & 76 & 87 & +.0004\\
+$\kappa=1$ & 40 & 53 & +.0008\\
+$\kappa=\infty$ & 53 & 66 & +.0010\\
+$\kappa=1,\varphi=0.9$ & 57 & 70 & +.0011\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Is the oracle tight in mixed conditions?}
+Finally, we ask whether the oracle itself is tight. It knows just 112 actions, so we checked it with a search over free per-user allocations on the same epochs (80 epochs per condition, plus a harder targeted search on 24 of them). On the real trace the search finds nothing better, so the oracle looks exact there. In the three mixed conditions we tested ($\kappa=1$ and $\kappa=\infty$ at $1\times$ load, and $\kappa=1$ at $2\times$ load; all gaps are means of per-epoch gaps), a structured search beats it by 0.8\% to 1.3\% on average over the 80 epochs (up to 7.8\%), and the targeted search by 2.0\% to 3.1\% on average over its 24 epochs (up to 9.7\%). The repaired rule is 2.7\% to 3.0\% below the best allocation found, not 0.8\% to 1.8\% as the 112-action oracle suggests. Every headroom number in this paper is therefore a lower bound on the true gap, and the true best is unknown.
+
+\begin{table}[t]
+\caption{Mean reward at $1\times$ load, 16 training seeds. Orig.\ and Rep.: best original and repaired rule. DQN$_\mathrm{d}$: default DQN. DQN$_\mathrm{t}$ and PPO$_\mathrm{t}$: tuned. Orac.: 112-action oracle.}\label{tab:drl}
+\centering\scriptsize\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{lcccccc}\toprule
+Condition & Orig. & Rep. & DQN$_\mathrm{d}$ & DQN$_\mathrm{t}$ & PPO$_\mathrm{t}$ & Orac.\\\midrule
+real trace & 0.6296 & 0.6304 & 0.6108 & 0.6342 & 0.5940 & 0.6347\\
+$\kappa=1$ & 0.6039 & 0.6610 & 0.5866 & 0.6634 & 0.6348 & 0.6659\\
+$\kappa=\infty$ & 0.5574 & 0.7060 & 0.6424 & 0.7112 & 0.7001 & 0.7135\\
+$\kappa=1,\varphi=0.9$ & 0.5687 & 0.7013 & 0.6219 & 0.7065 & 0.6848 & 0.7090\\
+regime-switching & 0.6392 & 0.6578 & 0.5889 & 0.6577 & 0.6398 & 0.6593\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Limitations}
+\textbf{What we think the results say.} Most of the headroom against the original rule belongs to the rule and not to the problem. Once the rule is repaired, little room remains against the oracle in all 25 mixed conditions. Learning adds a small margin on top: 0.4\% to 0.8\% for a tuned DQN at moderate load, and nothing at light load or in the regime-switching mix.
+
+\textbf{Limits.} Several limits apply. (1) We wrote the repair after seeing the failure, so it is not an independent baseline; the other rules in Table~\ref{tab:other} help, but they are also ours. (2) The oracle looks at a single step, needs a model of the epoch, cannot be deployed, and knows only 112 actions. (3) The slice mix is synthetic, the dataset is augmented, and every number is a simulation result and not an operator measurement. (4) The environment is one cell with no queues, mobility or interference. (5) The tuning grid is small ($3\times3$ per learner), and we did not try other learning-rate ranges or longer training. We did not measure a supervised upper limit, so we cannot say how much of the oracle gap a forecaster could close. (6) We used one data set, and we could not obtain a second public slicing trace with real per-user rows; a second trace is the most useful next step. (7) Tuning runs used training seeds 1 and 2, whose random streams begin like evaluation seeds 1 and 2; scoring used separate seeds (100 to 102). A repeat with fresh training seeds (900 to 902) again put $\gamma=0$ first (0.668 to 0.669, against 0.606 to 0.660 at $\gamma=0.95$). (8) Our literature search was limited, so the novelty claim is modest and holds only ``to our knowledge''.
+
+\textbf{Data and code.} The data set is public under a permissive licence (CC-BY-4.0). Its record calls it augmented and preprocessed; we use its rows as given. The simulator, generator and scripts behind every table are in the project repository.
+
+\textbf{Practical advice.} A win over a simple rule tells little if the rule is flawed. Before testing a scheduler on a public trace, count the epochs with more than one active service, and compare any learner with a rule that keeps a minimum share for every active slice.
+
+\section{Conclusion}
+The public trace hides competition between slices: 98.9\% of its epochs have only one active slice. When we add controlled mixing, the original rule falls as far as 40.7\% below the oracle because it starves small slices, and a one-line repair pulls the gap back to 1.54\% at most. A simple rule is therefore near-optimal only when repaired, and the headroom we measure says more about the rule than about the problem. Learning still adds a little: a DQN with discount zero, tuned on separate seeds, beats the repaired rule by 0.4\% to 0.8\% at moderate load, while PPO does not. Finally, the 112-action oracle is itself 0.8\% to 1.3\% below a wider search, so the true gaps are larger than we report.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}
