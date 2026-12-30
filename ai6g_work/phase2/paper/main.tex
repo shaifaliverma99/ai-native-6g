@@ -1,0 +1,245 @@
+\documentclass[conference,a4paper,10pt]{IEEEtran}
+\usepackage{cite,amsmath,amssymb,graphicx,booktabs,array,url}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\usepackage[hidelinks,pdftitle={How Robust Is the Case for Simple Rules in 6G Slice Scheduling?},pdfauthor={Shaifali Verma, Shailendra Narayan Singh},pdfkeywords={6G, network slicing, robustness, oracle bound, continuous allocation}]{hyperref}
+\begin{document}
+\title{How Robust Is the Case for Simple Rules in 6G Slice Scheduling? Parameter Changes and Unrestricted Allocation}
+\author{\IEEEauthorblockN{Shaifali Verma}
+\IEEEauthorblockA{Dept.\ of Computer Science and Engineering\\Graphic Era (Deemed to be) University, Dehradun, India\\shaifaliverma1052@gmail.com}
+\and
+\IEEEauthorblockN{Shailendra Narayan Singh}
+\IEEEauthorblockA{Dept.\ of Computer Science and Engineering\\Graphic Era (Deemed to be) University, Dehradun, India\\sns2033@gmail.com}}
+\maketitle
+
+\begin{abstract}
+Studies of learning-based slice scheduling often score a learner against a simple reference rule and a best-per-step oracle, in a simulator whose parameters are assumed and whose oracle searches a small set of actions. We ask whether such conclusions survive changes to those assumptions. On an augmented public 5G trace we keep the real user rows, vary the slice mix, and change one assumption at a time: cell capacity, the cap on how much of its share a slice may borrow, signal-to-noise clipping, latency slope, and service targets (17 changes, 54 conditions). A rule that rounds demand shares to a coarse grid stays 8.9\% to 34.9\% below the oracle whenever slices compete. Adding a one-unit floor for every active slice brings the gap to 3.1\% or less in all 54 conditions and in 24 further conditions that change capacity and the borrowing cap together, and in 12 conditions with other reward weights. The gap is largest, 2.8\% and 3.1\%, when slices cannot borrow capacity. We then remove the action restriction: an unrestricted per-user allocation found by search beats the 112-action oracle by 0.4\% to 1.1\% at the base setting, and by up to 7.8\% when borrowing is off, so the oracle is not tight in every setting. A learned continuous-allocation policy reached 0.04 to 0.12 reward below the repaired rule after 1,500 training iterations, in all eight training seeds. All results come from trace-driven simulation on one dataset.
+\end{abstract}
+\begin{IEEEkeywords}
+6G, network slicing, robustness, oracle bound, continuous allocation
+\end{IEEEkeywords}
+
+\section{Introduction}
+A network slice scheduler decides, window by window, how a cell's capacity is split between low-latency control traffic (URLLC), high-rate video (eMBB) and large numbers of small sensors (mMTC). Many recent papers train deep reinforcement learning (DRL) agents for this decision \cite{hurtado2022} and report gains over a reference rule. Such a claim rests on three things that are easy to overlook: the simulator's parameters are assumed, the reference rule may have a flaw a stronger rule lacks, and the oracle used as a bound searches only a restricted set of actions.
+
+We test these three things on a public 5G slicing dataset~\cite{zenodo5g}. We do not propose a new learning algorithm. Our contributions are:
+\begin{itemize}
+\item \textbf{A robustness grid.} For 54 conditions (three slice-mix settings and 18 simulator settings), plus 24 combined and 12 reward-weight conditions, we measure the gap of a demand-proportional rule, with and without a one-unit floor for each active slice, to a per-step oracle, with paired intervals.
+\item \textbf{A test of the oracle.} We compare the 112-action oracle with a search over unrestricted per-user allocations on identical epochs, and report where the restriction hides gain.
+\item \textbf{A learned unrestricted policy.} We train a continuous-allocation PPO agent with eight seeds at two budgets and compare it with the rules and the bounds.
+\end{itemize}
+Section~II reviews related work, Sections~III and~IV give the model and method, Section~V the setup, Section~VI the results, and Sections~VII and~VIII the limits and conclusions.
+
+\section{Related Work}
+\textbf{Slicing with learning.} Hurtado S\'anchez et al.\ survey DRL for slicing \cite{hurtado2022}; Koo et al.\ apply a policy-gradient method to slicing under changing traffic \cite{koo2019slicing}. We use PPO \cite{schulman2017} for the learned controller.
+
+\textbf{Evaluation practice.} Smith-Miles et al.\ argue for judging algorithms across many instances \cite{smithmiles2014instance}. Henderson et al.\ show how much baselines and seeds matter in deep RL \cite{henderson2018}, and Agarwal et al.\ recommend interval estimates when runs are few \cite{agarwal2021precipice}.
+
+\textbf{Simple controllers and bounds.} A year-long randomised study on a live video service found simple schemes hard to beat \cite{yan2020puffer}. Doherty et al.\ recreate five published RL studies for optical networks and find simple heuristics often match or beat them, with an empirical lower bound on the remaining headroom \cite{doherty2025hype}. We follow this spirit for slicing and add a sweep over simulator assumptions and a test of the oracle's action set. Our literature search was limited, so we do not claim that no related study exists.
+
+\begin{table}[t]
+\caption{Comparison with the closest related evaluations (as described in the cited works).}\label{tab:pos}
+\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.15\columnwidth}>{\raggedright\arraybackslash}p{0.15\columnwidth}>{\raggedright\arraybackslash}p{0.2\columnwidth}>{\raggedright\arraybackslash}p{0.15\columnwidth}>{\raggedright\arraybackslash}p{0.14\columnwidth}}\toprule
+Work & Domain & Evaluation data & Reference baseline & Headroom bound\\\midrule
+Koo et al.~\cite{koo2019slicing} & Slicing, DRL & Simulation and real workload traces & Equal slicing & None\\
+Yan et al.~\cite{yan2020puffer} & Video streaming & Randomised trial on a live service & Simple schemes & Not applicable\\
+Doherty et al.~\cite{doherty2025hype} & Optical networks, RL & Synthetic traffic & Tuned heuristics & Empirical lower bound\\
+This study & Slice scheduling & Audited trace, controlled mixes, parameter sweeps & Original and repaired rules & 112-action oracle and unrestricted search\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{System Model and Assumptions}
+\textbf{Cell and traffic.} One cell with fixed capacity serves three slices. The dataset has 15,760 rows with 11 application types~\cite{zenodo5g}; its record describes it as augmented and preprocessed, and we use the rows as given. Application types have no published legend, so each is assigned to a slice from its own statistics: mean latency of at most 20~ms gives URLLC, mean demand of at least 1500~Mbps gives eMBB, and the rest is mMTC (row shares 0.461, 0.277, 0.262 for eMBB, URLLC, mMTC).
+
+\textbf{Epochs.} A decision step is an epoch of $K=20$ users, and an episode has $T=64$ epochs. Capacity is $0.6$ times the mean total demand of 20 users (about 29 Gbps) at the base setting. A user's spectral efficiency follows its signal through a clipped signal-to-noise ratio (SNR) mapping, with noise floor $-110$~dBm, clip 30~dB and reference 15~dB. Capacity a slice leaves idle may be used by others, but a slice may take at most 1.5 times its own share (the \emph{borrowing ceiling}). Latency is inflated by $1+\alpha\,(\text{unmet}/\text{demand})$ with $\alpha=2$. Power is $200+0.02\sum_k b_k$ W. We assume no mobility, queues or inter-cell interference.
+
+\textbf{Service targets and reward.} Targets are design choices, not dataset measurements and not a claim of standards compliance: eMBB 50~ms and 0.80 of demand served, URLLC 10~ms and 0.95, mMTC 200~ms and 0.50. A user violates its target if latency exceeds the budget or its served share falls below the minimum. The reward of an epoch is
+\begin{equation}
+R=0.35\,T+0.25\,Q+0.15\,F+0.10\,E-0.10\,L-0.05\,W,
+\end{equation}
+where $T$ is served over demanded traffic, $Q$ is one minus the violation rate, $F$ is Jain's index \cite{jain1984} of per-user satisfaction, $E$ is energy efficiency, $L$ is mean latency (both scaled to $[0,1]$) and $W$ is the share of capacity left unused while demand goes unmet.
+
+\section{Method}
+\subsection{Actions, oracle and headroom}
+The discrete controller picks one of 112 actions: one of 28 slice-weight vectors on a $1/6$ grid, and one of four serving disciplines inside a slice (proportional fair, maximum channel quality, coverage first, smallest demand first). The \emph{oracle} evaluates all 112 actions on the current epoch and keeps the best; it is a bound, not a deployable policy. The \emph{headroom} of a policy against a reference bound is
+\begin{equation}
+H=100\,\bigl(R_\text{bound}/R_\text{policy}-1\bigr)\ \%,
+\end{equation}
+computed from mean rewards on the same epochs.
+
+\subsection{Controlled slice mixing}
+The trace stores long runs of single applications, so consecutive epochs almost always contain one slice. We keep every user row real and generate only the slice mix: the mix $\pi_t=(1-\varphi)\epsilon_t+\varphi\,\pi_{t-1}$ with $\epsilon_t\sim\mathrm{Dirichlet}(\kappa\pi_0)$, where $\pi_0$ is the trace's slice share. We use the real trace order, a random mix ($\kappa=1,\varphi=0$) and a fixed mix ($\kappa=\infty$, every epoch has the share $\pi_0$).
+
+\subsection{Rules}
+The \textbf{original rule} turns each slice's share of demand into a weight and rounds it to the nearest point of the $1/6$ grid, so a slice with less than $1/12$ of the demand gets weight zero and nothing. The \textbf{repaired rule} gives every active slice at least one unit of the six and divides the other units by largest remainder in proportion to the slice's demand or its need (demand over mean spectral efficiency). For each of the two rules the variant (share used and serving discipline, 5 and 8 variants) is chosen on tuning seeds.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{\begin{tikzpicture}[x=0.5cm,y=0.5cm]
+\foreach \lab/\a/\b/\c/\yy in {Demand/0.55/0.41/0.04/2.4,Original/0.5/0.5/0/1.2,Repaired/0.5/0.333/0.167/0}{
+ \node[font=\scriptsize,anchor=east] at (-0.1,\yy+0.35) {\lab};
+ \draw[fill=blue!25] (0,\yy) rectangle ({\a*14},{\yy+0.7});
+ \draw[pattern=north east lines,pattern color=green!50!black] ({\a*14},\yy) rectangle ({(\a+\b)*14},{\yy+0.7});
+ \draw[fill=red!70!black] ({(\a+\b)*14},\yy) rectangle ({(\a+\b+\c)*14},{\yy+0.7});}
+\node[font=\tiny,anchor=west] at (14.2,2.75) {slice 3 = 4\%};
+\node[font=\tiny,anchor=west] at (14.2,1.55) {slice 3 = 0};
+\node[font=\tiny,anchor=west] at (14.2,0.35) {slice 3 = 1/6};
+\end{tikzpicture}}
+\caption{Invented example (not from the data) of the starvation effect, with demand shares 0.55, 0.41 and 0.04. Bars split capacity among slices 1 (blue), 2 (hatched green) and 3 (red). The original rule rounds the small third slice to zero; the repaired rule keeps one sixth for it.}\label{fig:example}
+\end{figure}
+
+\begin{figure}[t]
+\centering\footnotesize
+\begin{minipage}{0.96\columnwidth}
+\hrule\vspace{2pt}
+\textbf{Algorithm 1.} Repaired rule (6 capacity units, 3 slices)\vspace{2pt}\hrule\vspace{2pt}
+\textbf{Input:} share $n_s$ (demand or need) and presence flag $p_s$ per slice\\
+1.\ $u_s\leftarrow 1$ if $p_s$ else $0$; $r\leftarrow 6-\sum_s u_s$\\
+2.\ $t_s\leftarrow r\,n_s/\sum_{j:p_j} n_j$ for present slices, else 0\\
+3.\ $u_s\leftarrow u_s+\lfloor t_s\rfloor$\\
+4.\ give the remaining units, one each, to the largest $t_s-\lfloor t_s\rfloor$\\
+5.\ \textbf{return} the action with weights $u/6$ and the chosen discipline
+\vspace{2pt}\hrule\vspace{2pt}
+The only change from the original rule is step 1, the one-unit floor.
+\end{minipage}
+\end{figure}
+
+\textbf{Cost.} Both rules work on three slice-level numbers per epoch, so their cost is a few operations. The oracle evaluates 112 allocations over 20 users per epoch, and the continuous bound adds a search over several hundred candidate allocations and a gradient refinement, so neither is deployable. A trained PPO agent needs one forward pass of a small network per epoch.
+
+\subsection{Unrestricted allocation}
+The continuous action is an allocation $b_k\ge 0$ for each user with $\sum_k b_k\le C$; the 112 discrete actions are a subset. The \emph{continuous bound} is the best reward found by a search over structured candidates (including the allocation of every discrete action) followed by projected-gradient refinement, so it is never below the oracle by construction and is a best-found value, not a proven optimum. A \emph{continuous PPO} agent scores each user from eight features with a shared network and outputs weights from a Dirichlet distribution over users (learning rate $3\times10^{-4}$, horizon 256, discount 0.95, entropy 0.001, clip 0.2, four epochs per iteration). A continuous heuristic, \emph{capped-need}, gives each user capacity in proportion to need, capped at need, and redistributes the remainder.
+
+\begin{table}[t]
+\caption{Settings varied one at a time from the base setting (bold).}\label{tab:set}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{ll}\toprule
+Assumption & Values\\\midrule
+Capacity (share of mean demand) & 0.3, 0.45, \textbf{0.6}, 0.8, 1.0\\
+Borrowing ceiling & 1.0, 1.25, \textbf{1.5}, 2, 3; borrowing off\\
+SNR clip (dB) & 15, \textbf{30}, 45\\
+Latency slope $\alpha$ & 1, \textbf{2}, 4\\
+Latency targets (multiplier) & 0.5, \textbf{1}, 2\\
+Minimum served share (multiplier) & 0.8, \textbf{1}, 1.2\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Experimental Setup}
+\textbf{Conditions.} Experiment 1 runs the original and repaired rules and the oracle in 54 conditions: three mixes (real order, $\kappa=1$, $\kappa=\infty$) times the 18 settings of Table~\ref{tab:set} (base plus 17 changes). It adds 24 conditions that change capacity and ceiling together ($3\times3$ grid) and 12 conditions with four other reward weightings. With the ceiling at 1.0, borrowing is already impossible, so ``ceiling 1.0'' and ``borrowing off'' are the same condition and give identical results. Experiment 2 compares the oracle, the continuous bound, both rules and capped-need on identical epochs for the three mixes and eight settings (base; capacity 0.3, 0.45, 0.8; ceiling 1.0 and 3; borrowing off; latency targets $\times0.5$), 1,920 epochs per cell. Experiment 3 trains continuous PPO on each mix at the base setting.
+
+\begin{table}[t]
+\caption{Overview of the experiments.}\label{tab:exp}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.2\columnwidth}>{\raggedright\arraybackslash}p{0.43\columnwidth}>{\raggedright\arraybackslash}p{0.27\columnwidth}}\toprule
+Experiment & Question & Conditions\\\midrule
+1. Rule robustness & Does the gap of the original and repaired rules to the oracle survive changes of assumptions? & 54 one-at-a-time, 24 combined, 12 reward weights\\
+2. Oracle tightness & How much does unrestricted allocation improve on the 112-action oracle? & 3 mixes $\times$ 8 settings\\
+3. Learned policy & Does a continuous PPO agent capture that gain? & 3 mixes, 8 seeds, 2 budgets\\\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Seeds and selection.} Rule variants are selected on tuning seeds 400--402 (6 episodes) and scored on evaluation seeds 300--309 (10 episodes each in Experiment 1; 3 in Experiment 2). PPO training seeds are 500--507, with 400 and 1,500 iterations, and evaluation reuses the Experiment 2 epochs. No seed is shared between roles. The PPO agent was not tuned.
+
+\textbf{Statistics.} Headroom intervals are 95\% percentile bootstrap intervals over the 10 evaluation seeds (4,000 resamples). PPO intervals are $t$-intervals across the 8 training seeds on paired differences. The simulator, the rules and the bound run in Python 3.12 with NumPy 1.26 and PyTorch 2.8 on a 224-core CPU server, one thread per job.
+
+\section{Results and Discussion}
+\subsection{Robustness of the rule results}
+\begin{figure*}[t]
+\centering\includegraphics[width=0.97\textwidth]{fig_robust.pdf}
+\caption{Headroom to the oracle (log scale) of the original and repaired rules under 18 simulator settings, with 95\% bootstrap intervals. The real-trace condition is in Table~\ref{tab:rob}.}\label{fig:rob}
+\end{figure*}
+At the base setting the original rule is 10.5\% (95\% interval 10.3 to 10.8) below the oracle for $\kappa=1$ and 28.0\% (27.8 to 28.2) for $\kappa=\infty$, against 0.8\% and 1.1\% for the repaired rule. Across all settings the original rule is 8.9\% to 11.7\% below the oracle for $\kappa=1$ and 20.3\% to 34.9\% for $\kappa=\infty$ (Fig.~\ref{fig:rob}). The repaired rule is 0.05\% to 3.1\% below and has a higher reward than the original rule in all 54 conditions (the paired interval of the reward difference excludes zero in each). In 16 of 18 settings for each of the two mixed conditions it stays within 1.5\%. The two exceptions are the same condition (ceiling 1.0, borrowing off): 2.8\% for $\kappa=1$ and 3.1\% for $\kappa=\infty$. A likely reason, which we did not test, is that without borrowing the weights alone decide who is served, so the coarse one-unit grid costs more.
+
+\textbf{Combined changes.} The one-at-a-time design cannot show interactions, so we also ran a $3\times3$ grid of capacity (0.3, 0.6, 1.0) and borrowing ceiling (1.0, 1.5, 3), 27 cells, 24 of them beyond the 54 conditions (Table~\ref{tab:joint}). The original rule is 8.9\% to 10.6\% below the oracle for $\kappa=1$ and 20.3\% to 34.3\% for $\kappa=\infty$. The repaired rule is 0.05\% to 3.1\% below, and its mean reward exceeds the original rule's in every one of the 10 evaluation seeds in all 27 cells of the grid (three mixes, nine cells each). The largest repaired gaps again occur with ceiling 1.0, and the smallest at capacity 1.0 with a ceiling of at least 1.5.
+
+\begin{table}[t]
+\caption{Headroom (\%) of the original / repaired rule on the $3\times3$ grid of capacity and borrowing ceiling.}\label{tab:joint}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccc}\toprule
+Mix & Capacity & Ceiling 1.0 & Ceiling 1.5 & Ceiling 3\\\midrule
+$\kappa=1$ & 0.3 & 9.8 / 2.3 & 10.6 / 0.9 & 10.2 / 0.9\\
+ & 0.6 & 8.9 / 2.8 & 10.5 / 0.8 & 10.4 / 0.8\\
+ & 1.0 & 9.3 / 2.1 & 10.3 / 0.5 & 10.3 / 0.6\\
+$\kappa=\infty$ & 0.3 & 28.4 / 1.6 & 34.2 / 0.9 & 34.3 / 1.0\\
+ & 0.6 & 20.3 / 3.1 & 28.0 / 1.1 & 28.1 / 1.1\\
+ & 1.0 & 26.2 / 0.7 & 28.5 / 0.05 & 28.5 / 0.07\\\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Service-level outcomes.} At the base setting the share of users violating their targets is 0.383, 0.289 and 0.292 for the original rule, the repaired rule and the oracle for $\kappa=1$, and 0.553, 0.299 and 0.261 for $\kappa=\infty$. On the real trace order it is 0.326, 0.324 and 0.335. The original rule's higher reward gap comes with more violations: starved slices miss their targets.
+
+\textbf{Reward weights.} We repeated the rules with four other weightings of Eq.~(1): SLA term $0.50$, throughput term $0.70$, fairness term $0.30$, and no energy and latency terms (12 conditions, base setting otherwise). The original rule is 6.7\% to 11.8\% below the oracle for $\kappa=1$ and 17.5\% to 34.4\% for $\kappa=\infty$; the repaired rule is 0.56\% to 1.45\% and 0.61\% to 1.07\% below. On the real trace order the ranges are 0.32\% to 1.24\% and 0.12\% to 1.02\%. The repaired rule beats the original in every evaluation seed in all 12 conditions. The ordering of the two rules therefore does not depend on the weights we chose; the size of the original rule's gap does (6.7\% to 34.4\%).
+
+\begin{table}[t]
+\caption{Headroom (\%) to the oracle on the real trace order, base setting and selected changes (95\% bootstrap interval).}\label{tab:rob}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}\toprule
+Setting & Original rule & Repaired rule\\\midrule
+Base & 0.65 (0.44--0.90) & 0.46 (0.25--0.72)\\
+Capacity 0.3 & 1.20 & 1.00 (0.48--1.65)\\
+SNR clip 15 dB & 1.49 & 1.29 (0.82--1.92)\\
+Latency targets $\times0.5$ & 1.46 & 1.28 (0.73--1.93)\\
+All 18 settings, range & 0.22--1.49 & 0.04--1.29\\\bottomrule
+\end{tabular}
+\end{table}
+On the real trace order the two rules differ little, 0.22\% to 1.49\% and 0.04\% to 1.29\% below the oracle, and their intervals overlap at the base setting (Table~\ref{tab:rob}). This matches the trace audit: nearly all of its epochs contain one slice, so the rounding flaw rarely matters. The repaired rule's reward is still higher in all 18 real-trace settings, but the margin is about 0.001, which we do not treat as practically important. The conclusion that the flaw, not the learning setting, drives the gap therefore holds across every change we made, and its size depends on the mix far more than on any simulator parameter.
+
+\textbf{Selected variants.} The tuning seeds choose a stable variant. On the real trace order the same pair is chosen in all 18 settings (original: demand share with smallest-demand-first; repaired: the same with the floor). For $\kappa=1$ the repaired rule uses need shares with smallest-demand-first in 15 of 18 settings, and for $\kappa=\infty$ it uses demand shares with maximum-channel-quality in 11 of 18. The original rule's choice varies more across settings, for example between three variants for $\kappa=\infty$. A fixed variant would therefore have been a weaker reference in some conditions, and selecting per condition on tuning seeds is part of what makes the repaired rule a fair opponent.
+
+\subsection{Is the oracle tight?}
+\begin{table}[t]
+\caption{Experiment 2: gain of the continuous bound over the 112-action oracle (hidden headroom, \%), gap of the repaired rule to the continuous bound (\%), and share of epochs where the bound is strictly better. Intervals are 95\% bootstrap.}\label{tab:hid}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{llccc}\toprule
+Mix & Setting & Hidden headroom & Repaired gap & Improved\\\midrule
+Real & Base & 0.43 (0.13--0.79) & 1.05 & 23\%\\
+Real & Capacity 0.3 & 0.89 (0.48--1.41) & 2.26 & 49\%\\
+Real & No borrowing & 0.46 (0.16--0.81) & 1.08 & 24\%\\
+$\kappa=1$ & Base & 0.54 (0.48--0.59) & 1.36 & 29\%\\
+$\kappa=1$ & Capacity 0.3 & 0.82 (0.76--0.87) & 1.67 & 47\%\\
+$\kappa=1$ & No borrowing & 2.51 (2.31--2.70) & 5.42 & 49\%\\
+$\kappa=\infty$ & Base & 1.06 (1.00--1.13) & 2.38 & 47\%\\
+$\kappa=\infty$ & Capacity 0.3 & 1.04 (0.97--1.11) & 1.89 & 49\%\\
+$\kappa=\infty$ & No borrowing & 7.78 (7.51--8.04) & 13.25 & 87\%\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[t]
+\centering\includegraphics[width=0.9\columnwidth]{fig_hidden.pdf}
+\caption{Hidden headroom of the 112-action oracle across seven settings, with 95\% bootstrap intervals.}\label{fig:hid}
+\end{figure}
+At the base setting the unrestricted search improves on the 112-action oracle by 0.43\% (real order), 0.54\% ($\kappa=1$) and 1.06\% ($\kappa=\infty$), and by 0.1\% to 1.2\% in every setting except borrowing off with a mixed slice composition (Table~\ref{tab:hid}, Fig.~\ref{fig:hid}). These values are consistent with a restricted oracle that is close to, but not at, the best achievable. With borrowing off the picture changes: hidden headroom rises to 2.5\% for $\kappa=1$ and 7.8\% for $\kappa=\infty$, the continuous bound improves 87\% of the epochs, and the repaired rule is 13.3\% below the bound for $\kappa=\infty$. So the statement that a simple rule is near-optimal depends on the oracle's action set exactly when slice isolation is strict. The bound uses the true outcome of each allocation and is not deployable. It is a best-found value, so the true headroom is at least as large.
+
+\subsection{Learning an unrestricted policy}
+\begin{table}[t]
+\caption{Continuous PPO, mean reward over 8 training seeds (sd) and paired difference to the repaired rule (95\% $t$-interval across seeds), base setting.}\label{tab:ppo}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{llcccc}\toprule
+Mix & Iter. & PPO & Repaired & Oracle & PPO $-$ repaired\\\midrule
+Real & 400 & 0.563 (0.004) & 0.614 & 0.618 & $-0.052\pm0.003$\\
+Real & 1,500 & 0.570 (0.003) & 0.614 & 0.618 & $-0.045\pm0.003$\\
+$\kappa=1$ & 400 & 0.519 (0.003) & 0.656 & 0.662 & $-0.137\pm0.002$\\
+$\kappa=1$ & 1,500 & 0.542 (0.014) & 0.656 & 0.662 & $-0.114\pm0.012$\\
+$\kappa=\infty$ & 400 & 0.519 (0.014) & 0.707 & 0.716 & $-0.187\pm0.012$\\
+$\kappa=\infty$ & 1,500 & 0.588 (0.018) & 0.707 & 0.716 & $-0.119\pm0.015$\\\bottomrule
+\end{tabular}
+\end{table}
+The continuous PPO agent does not capture the hidden headroom. After 1,500 iterations its reward is 0.045 to 0.119 below the repaired rule, in all eight training seeds for each mix (Table~\ref{tab:ppo}), and it was still improving between 400 and 1,500 iterations (by 0.007 to 0.069), so a longer or tuned run might close part of the gap. We did not test that. It beats the original rule only for $\kappa=\infty$ at 1,500 iterations (by 0.041) and the continuous capped-need heuristic only on the real trace order, by 0.010 to 0.017. The simple continuous heuristic is itself 10.0\% to 12.1\% below the continuous bound for $\kappa=1$ and $\kappa=\infty$ at the base setting, so unrestricted actions alone are not enough: the gain comes from a good structure for the allocation, which the repaired rule provides through slice-level reasoning. This result concerns this agent and this budget; it is not a statement about all continuous methods.
+
+\subsection{Failure cases}
+Three cases limit the rule results. First, borrowing off raises the repaired rule's gap to about 3\% and the continuous gap to 13\%. Second, on the real trace order the intervals are wide (for example 0.25\% to 0.72\% at the base setting), because few epochs contain more than one slice. Third, the rules are tuned on a small set of variants, so a better rule may exist; the headroom values bound what any rule over this action set can gain but say nothing about unrestricted allocation, which is why Section VI-B matters.
+
+\subsection{Threats to validity}
+\emph{Internal.} Rule selection and evaluation use different seeds, and the same evaluation seeds are used for every rule, so differences are paired; but 10 seeds give coarse intervals, and the bootstrap treats seeds as independent. \emph{Construct.} Reward and headroom depend on the reward weights in Eq.~(1). Section VI-A shows that four other weightings change the size of the gap but not the ordering of the rules; the continuous experiments use the base weights only. \emph{External.} One dataset with 11 application types and one cell model cannot show that the findings hold for other operators, cell sizes or user counts. The mixing process fixes the demand and channel of each user to real rows, so correlations between slices and channels that a real multi-tenant cell has are absent.
+
+\section{Limitations}
+(1) All results are trace-driven simulation on one augmented public dataset, with no operator measurements and no testbed. (2) Capacity, SNR mapping, latency model, power model and service targets are assumptions of this study; we varied each one at a time but not in combination. (3) The slice mix is generated by a two-parameter process and is not a model of real multi-tenant traffic. (4) The continuous bound is a best-found value and uses privileged information. (5) The PPO agent was not tuned and was trained for at most 1,500 iterations, so its poor result is not evidence against learning in general. (6) The repaired rule and the continuous heuristic are our own designs, not published baselines. (7) The 112-action discrete learners are not studied here. (8) Evaluation intervals come from 10 seeds, and the real-trace conditions have wide intervals.
+
+\section{Conclusion and Future Work}
+The advantage of a one-unit floor over rounding demand shares holds in all 54 conditions: the original rule stays 8.9\% to 34.9\% below the oracle when slices compete, and the repaired rule stays within 3.1\%. The 112-action oracle is close to an unrestricted search in most settings (0.1\% to 1.2\% of hidden headroom) but not when slices cannot borrow capacity (up to 7.8\%), and a continuous PPO agent did not exploit that gap. The ordering of the two rules also held under four other reward weightings and under combined changes of capacity and borrowing ceiling.
+
+Three practical points follow for evaluations of learned schedulers. First, check whether the reference rule starves small slices before crediting a learner with a gain over it. Second, report the gap to a bound together with the action set of that bound, and test the set where isolation is strict. Third, sweep the assumed parameters, because the size of the original rule's gap ranged from 0.2\% to 35\% across our conditions while its sign never changed.
+
+Future work should tune and lengthen the continuous learner, vary more assumptions jointly, extend the grid to more users and slices, and validate on a second per-user trace or an emulator. Code, seeds and result files for all experiments will accompany the final version.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

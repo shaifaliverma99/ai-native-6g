@@ -1,0 +1,12 @@
+real weights=fairness_heavy DemandProp+SmallestFirst Floor[demand]+SmallestFirst {'oracle': 0.7741, 'original': 0.7646, 'repaired': 0.7663}
+real weights=throughput_heavy DemandProp+SmallestFirst Floor[demand]+SmallestFirst {'oracle': 0.9464, 'original': 0.9412, 'repaired': 0.9424}
+real weights=no_energy_latency DemandProp+SmallestFirst Floor[demand]+SmallestFirst {'oracle': 0.6036, 'original': 0.5995, 'repaired': 0.6005}
+real weights=sla_heavy DemandProp+SmallestFirst Floor[demand]+SmallestFirst {'oracle': 0.8084, 'original': 0.8058, 'repaired': 0.8075}
+k1 weights=sla_heavy DemandProp+SmallestFirst Floor[need]+SmallestFirst {'oracle': 0.8425, 'original': 0.7554, 'repaired': 0.837}
+k1 weights=throughput_heavy DemandProp+MaxCI Floor[need]+MaxCI {'oracle': 0.9567, 'original': 0.8965, 'repaired': 0.943}
+k1 weights=fairness_heavy DemandProp+SmallestFirst Floor[need]+SmallestFirst {'oracle': 0.8014, 'original': 0.717, 'repaired': 0.797}
+k1 weights=no_energy_latency DemandProp+SmallestFirst Floor[need]+SmallestFirst {'oracle': 0.6029, 'original': 0.5458, 'repaired': 0.597}
+kinf weights=no_energy_latency DemandProp+MaxCI Floor[demand]+MaxCI {'oracle': 0.6416, 'original': 0.5049, 'repaired': 0.6347}
+kinf weights=fairness_heavy ChannelAwareGreedy Floor[need]+SmallestFirst {'oracle': 0.8611, 'original': 0.6421, 'repaired': 0.8533}
+kinf weights=throughput_heavy DemandProp+MaxCI Floor[demand]+MaxCI {'oracle': 1.0315, 'original': 0.8781, 'repaired': 1.0252}
+kinf weights=sla_heavy DemandProp+MaxCI Floor[need]+SmallestFirst {'oracle': 0.9021, 'original': 0.6713, 'repaired': 0.8933}

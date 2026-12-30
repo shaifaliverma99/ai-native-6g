@@ -1,0 +1,32 @@
+=== STAGE audit ===
+                  condition kappa  single_slice_frac  entropy_norm  active_slices  epochs  top_slice_demand_share
+real trace (original order)  real             0.9886        0.0056         1.0114     788                  0.9985
+        generated kappa=0.3   0.3             0.5238        0.2100         1.5414    2560                  0.9298
+          generated kappa=1     1             0.1754        0.4524         2.1473    2560                  0.8861
+          generated kappa=3     3             0.0199        0.6890         2.6832    2560                  0.8798
+         generated kappa=10    10             0.0004        0.8368         2.9352    2560                  0.9004
+        generated kappa=inf   inf             0.0000        0.9192         2.9961    2560                  0.9187
+ run  app slice  start_row  rows  mean_demand_mbps
+   0    6  eMBB          0  1454      11964.344022
+   1    9 URLLC       1454  1454        100.042303
+   2    5  eMBB       2908  1454       3329.152521
+   3    1 URLLC       4362  1454        668.005514
+   4    4  eMBB       5816  1454       4187.844265
+   5    0  mMTC       7270  1454        544.238908
+   6   10 URLLC       8724  1454        473.966532
+   7    3  mMTC      10178  1349          4.173768
+   8    7  eMBB      11527  1454       2914.753150
+   9    2  eMBB      12981  1454       2000.006837
+  10    8  mMTC      14435  1325         87.220052
+=== audit done in 6s ===
+
+=== STAGE map ===
+=== map done in 0s ===
+
+=== STAGE verify ===
+  verify kappa=real load=1.0: 31s
+  verify kappa=1 load=1.0: 35s
+  verify kappa=inf load=1.0: 37s
+  verify kappa=1 load=2.0: 39s
+=== verify done in 142s ===
+

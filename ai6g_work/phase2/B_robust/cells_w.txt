@@ -1,0 +1,12 @@
+real weights=sla_heavy
+real weights=throughput_heavy
+real weights=fairness_heavy
+real weights=no_energy_latency
+k1 weights=sla_heavy
+k1 weights=throughput_heavy
+k1 weights=fairness_heavy
+k1 weights=no_energy_latency
+kinf weights=sla_heavy
+kinf weights=throughput_heavy
+kinf weights=fairness_heavy
+kinf weights=no_energy_latency
